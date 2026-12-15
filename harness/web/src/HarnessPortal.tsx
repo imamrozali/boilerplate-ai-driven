@@ -1,4 +1,4 @@
-import { Alert, Button, Card, Input, Label, Skeleton, Switch, Tabs } from '@heroui/react';
+import { Alert, Button, Card, Input, Label, Switch, Tabs } from '@heroui/react';
 import { Component, useCallback, useEffect, useMemo, useState } from 'react';
 import type { ErrorInfo, FormEvent, ReactNode } from 'react';
 import {
@@ -510,22 +510,48 @@ export default function HarnessPortal() {
       <main className="min-w-0">
         <PortalErrorBoundary>
           {authStatus === 'checking' ? (
-            <div className="mx-auto max-w-md px-4 py-16">
-              <Skeleton className="h-44 w-full rounded-xl" />
+            <div
+              role="status"
+              aria-live="polite"
+              className="fixed inset-0 z-40 flex flex-col items-center justify-center gap-3 bg-background/95 px-4 backdrop-blur-sm"
+            >
+              <img
+                src="/favicon.svg"
+                alt=""
+                width={48}
+                height={48}
+                className="harness-logo-pulse h-12 w-12 rounded-xl border border-separator shadow-xs"
+              />
+              <div className="text-center">
+                <p className="text-sm font-semibold text-foreground">AI Harness</p>
+                <p className="mt-0.5 text-xs text-muted">Memeriksa sesi...</p>
+              </div>
             </div>
           ) : authStatus === 'unauthenticated' ? (
-            <div className="mx-auto flex max-w-md flex-col px-4 py-14">
-              <Card.Root className="border border-separator bg-surface p-6 shadow-xs">
-                <form onSubmit={(e) => void handleLoginSubmit(e)} className="space-y-4">
-                  <div>
-                    <h2 className="text-lg font-semibold text-foreground">
-                      Masuk ke AI Harness
-                    </h2>
-                    <p className="mt-1 text-sm text-muted">
+            <div className="fixed inset-0 z-40 flex items-center justify-center bg-background/90 px-4 backdrop-blur-md">
+              <div className="harness-overlay-enter w-full max-w-md">
+                <Card.Root className="border border-separator bg-surface p-6 shadow-lg">
+                  <form onSubmit={(e) => void handleLoginSubmit(e)} className="space-y-4">
+                    <div className="flex items-center gap-3">
+                      <img
+                        src="/favicon.svg"
+                        alt=""
+                        width={40}
+                        height={40}
+                        className="h-10 w-10 shrink-0 rounded-xl border border-separator"
+                      />
+                      <div>
+                        <h2 className="text-lg font-semibold leading-tight text-foreground">
+                          Masuk ke AI Harness
+                        </h2>
+                        <p className="text-xs text-muted">Muhammad Imam Rozali · Boilerplate</p>
+                      </div>
+                    </div>
+
+                    <p className="text-sm text-muted">
                       Portal ini dilindungi kunci akses agar dokumen internal, tugas, dan hasil tes
                       tidak terbuka untuk publik.
                     </p>
-                  </div>
 
                   {authError && (
                     <Alert.Root status="danger" role="alert">
@@ -566,6 +592,7 @@ export default function HarnessPortal() {
                   </Button>
                 </form>
               </Card.Root>
+              </div>
             </div>
           ) : (
             <>
