@@ -34,3 +34,9 @@ Catat setiap keputusan penting secara ringkas agar agent di sesi mendatang tidak
   2. Memindahkan script verifikasi ke `harness/scripts/verify-harness.mjs` dengan dukungan target multi-repo (`--repo web|backend`) dan menambahkan endpoint `/api/harness/repos` serta filter repo di Harness Web.
   3. Menghapus tombol pintasan aplikasi dari header Harness Web dan memprioritaskan tata letak responsif mobile (`375px+`) di seluruh tab.
 - **Alasan**: Memisahkan kontrol AI Harness dari seluruh repository produk (`web`, `backend`, dll.) secara bersih, tanpa membebani root dengan `node_modules` bersama.
+
+## ADR-006: Entrypoint Vercel di Root (`vercel.json` & `api/harness.mjs`)
+
+- **Tanggal**: 2026-12-15
+- **Keputusan**: Menambahkan `vercel.json` dan `api/harness.mjs` di root repository sebagai pengecualian terkelola dari aturan 2 folder root agar Vercel dapat menjalankan `/api/harness/*` sambil membundel `AGENTS.md` dan `harness/**`.
+- **Alasan**: Vercel hanya membaca `vercel.json` dan Serverless Functions `api/` dari Root Directory aktif (`./`), dan `middleware.mjs` membutuhkan akses ke `AGENTS.md` serta `harness/`.
