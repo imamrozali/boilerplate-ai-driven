@@ -380,8 +380,8 @@ export function ArtifactsView({
     <div className="mx-auto w-full max-w-7xl space-y-5 px-4 py-5 sm:px-6 sm:py-6">
       {/* Top Toolbar */}
       <div className="flex flex-col gap-3 rounded-xl border border-separator bg-surface p-4 shadow-xs">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div>
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <div className="min-w-0 flex-1">
             <h2 className="text-lg font-semibold text-foreground">AI Artifacts Workspace</h2>
             <p className="mt-1 text-sm text-muted">
               Ruang kerja visual untuk HTML prototype, SVG, Mermaid ERD/Flowchart, Markdown, dan
@@ -389,9 +389,9 @@ export function ArtifactsView({
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+          <div className="flex shrink-0 flex-wrap items-center gap-2 self-start sm:flex-nowrap lg:self-auto">
             <div
-              className="inline-flex rounded-lg border border-separator bg-surface-secondary p-0.5"
+              className="inline-flex shrink-0 rounded-lg border border-separator bg-surface-secondary p-0.5"
               role="group"
               aria-label="Mode tampilan screen"
             >
@@ -399,6 +399,7 @@ export function ArtifactsView({
                 size="sm"
                 variant={viewLayout === 'canvas' ? 'secondary' : 'ghost'}
                 onPress={() => setViewLayout('canvas')}
+                className="whitespace-nowrap"
               >
                 Semua Tampilan
               </Button>
@@ -406,6 +407,7 @@ export function ArtifactsView({
                 size="sm"
                 variant={viewLayout === 'single' ? 'secondary' : 'ghost'}
                 onPress={() => setViewLayout('single')}
+                className="whitespace-nowrap"
               >
                 Satu Tampilan
               </Button>
@@ -415,7 +417,7 @@ export function ArtifactsView({
               variant="primary"
               size="sm"
               onPress={() => setIsModalOpen(true)}
-              className="min-h-10"
+              className="min-h-10 shrink-0 whitespace-nowrap"
             >
               + Tambah Tampilan
             </Button>
