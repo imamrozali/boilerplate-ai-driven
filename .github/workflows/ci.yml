@@ -1,0 +1,53 @@
+name: CI Verification
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify-web-and-harness:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install sub-package dependencies
+        run: npm run install:all
+
+      - name: AI Hygiene & Anti-Bypass Guard
+        run: npm run check:hygiene
+
+      - name: Lint & Static A11y (Biome)
+        run: npm run lint
+
+      - name: Typecheck & Unit Tests (main/web)
+        run: |
+          npm run typecheck
+          npm --prefix main/web run test
+
+      - name: Production Build & Verify No Source Maps
+        run: |
+          npm run build
+          if find main/web/dist -name "*.map" | grep -q .; then
+            echo "Error: Source maps found in production dist/"
+            exit 1
+          fi
+
+      - name: Install Playwright Chromium & Run E2E + WCAG Audit
+        run: |
+          npm --prefix main/web exec playwright install chromium
+          npm --prefix main/web run test:e2e
+
+      - name: Verify Harness Web
+        run: |
+          npm run harness:typecheck
+          npm run harness:build
+
+      - name: Dependency Security Audit
+        run: |
+          npm --prefix main/web audit --audit-level=high
+          npm --prefix harness/web audit --audit-level=high

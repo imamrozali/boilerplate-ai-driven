@@ -1,0 +1,18 @@
+---
+description: Core AI Agent Harness onboarding, grooming, accessibility, security, and verification rules
+alwaysApply: true
+---
+
+Before starting any task in this repository, read `AGENTS.md` at the repository root and follow its **First-Run Onboarding** and **Agent Operating Loop**:
+
+- **Context & Interactive Kickoff**: Orient via `harness/plans/ACTIVE.md`, `harness/architecture.md`, and `harness/tracker/issues.json`. If `000-product-brief.md` is still `DRAFT`, interactively ask the user about their product, design, and DB/DevOps needs before coding features.
+- **Expert Standards**: Follow `harness/business-analysis.md`, `harness/database.md`, and `harness/devops.md` alongside `harness/conventions.md` and `harness/security.md`.
+- **Grooming**: Ensure tickets meet `harness/grooming.md` (Definition of Ready) before moving to `in_progress`.
+- **Accessibility & Clarity**: Follow `harness/conventions.md` (WCAG AA+ disability support, keyboard navigation, `prefers-reduced-motion`, clean modular code, humanized copywriting).
+- **Security (A+)**: Follow `harness/security.md` (Grade A+ HTTP security headers, FE anti-XSS/URL validation, BE schema validation, parameterized queries, auth/CORS rules).
+- **Libraries & International Standards**: Study official docs/licenses/security before adding any dependency; follow safe persistence (`localStorage` UI-only, `HttpOnly` cookies for auth, DB for business data) and ISO 8601 / ISO 4217 / BCP 47 / `Intl.*` standards.
+- **Stop & Alert User**: If a request or code violates any harness, security, a11y, or persistence rule, stop immediately, alert the user with the risk and compliant alternative, and record approved exceptions in `harness/plans/DECISIONS.md`.
+- **No Guessing & No Bypass**: Never guess missing requirements (ask the user), never cite unread files/APIs, and never bypass gates (`--no-verify`, `@ts-ignore`, `any`, `.skip`, or relaxed assertions — enforced by `npm run check:hygiene`). Only claim tests passed if run after your final edit.
+- **Token Hygiene**: Read only the docs needed for the current task from `AGENTS.md` and inspect targeted line ranges.
+- **Boundaries**: Never add `dependencies` to root `package.json` and never import `harness/*` from `main/*`.
+- **Verification**: Run `npm run verify:e2e` (and backend/harness checks as applicable) before completing work.

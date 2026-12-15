@@ -1,0 +1,27 @@
+{
+  "name": "app-workspace",
+  "version": "1.0.0",
+  "private": true,
+  "author": "Muhammad Imam Rozali <muh.imamrozali@gmail.com>",
+  "type": "module",
+  "scripts": {
+    "dev": "npm --prefix main/web run dev",
+    "dev:web": "npm --prefix main/web run dev",
+    "build": "npm --prefix main/web run build",
+    "build:web": "npm --prefix main/web run build",
+    "lint": "npm --prefix main/web run lint",
+    "preview:web": "npm --prefix main/web run preview",
+    "test": "npm --prefix main/web run test",
+    "typecheck": "npm --prefix main/web run typecheck",
+    "test:e2e": "npm --prefix main/web run test:e2e",
+    "harness": "HARNESS_OPEN=1 npm --prefix harness/web run dev",
+    "harness:dev": "npm --prefix harness/web run dev",
+    "harness:build": "npm --prefix harness/web run build",
+    "harness:typecheck": "npm --prefix harness/web run typecheck",
+    "verify": "node harness/scripts/verify-harness.mjs",
+    "verify:e2e": "node harness/scripts/verify-harness.mjs --e2e",
+    "check:hygiene": "node harness/scripts/check-ai-hygiene.mjs",
+    "hooks:install": "git rev-parse --is-inside-work-tree >/dev/null 2>&1 && git config core.hooksPath .githooks || true",
+    "install:all": "npm --prefix main/web install && npm --prefix harness/web install && npm run hooks:install"
+  }
+}

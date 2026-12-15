@@ -1,0 +1,24 @@
+# Local & Environment
+.DS_Store
+*.local
+*.log*
+.env
+.env.*
+!.env.example
+.impeccable/
+
+# Dependencies & Build Outputs
+node_modules/
+dist/
+
+# Profile
+.rspack-profile-*/
+
+# E2E
+playwright-report/
+test-results/
+
+# IDE
+.vscode/*
+!.vscode/extensions.json
+.idea
