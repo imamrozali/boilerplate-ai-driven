@@ -16,6 +16,7 @@ import {
 } from '@heroui/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { fetchArtifactDetail } from '../api';
+import { getPreviewFrameProps } from '../previewFrame';
 import type {
   ArtifactStatus,
   ArtifactType,
@@ -36,6 +37,7 @@ import {
   ISSUE_REPOS,
   REPO_META,
 } from '../utils';
+import { ArtifactThumbnail } from './ArtifactThumbnail';
 import { MdxRenderer } from './MdxRenderer';
 import { MermaidBlock } from './MermaidBlock';
 
@@ -68,7 +70,6 @@ export function ArtifactsView({
   const [statusFilter, setStatusFilter] = useState<ArtifactStatus | 'all'>('all');
   const [viewLayout, setViewLayout] = useState<'canvas' | 'single'>('canvas');
   const [paneMode, setPaneMode] = useState<'preview' | 'code' | 'split'>('preview');
-  const [viewport, setViewport] = useState<'desktop' | 'tablet' | 'mobile'>('desktop');
   const [previewZoom, setPreviewZoom] = useState(1);
   const [updatingStatusId, setUpdatingStatusId] = useState<string | null>(null);
 
@@ -276,27 +277,20 @@ export function ArtifactsView({
       );
     }
 
-    if (activeArtifact.type === 'html' || activeArtifact.type === 'svg') {
-      const frameHeight = 540;
+    const frame = getPreviewFrameProps(activeArtifact.type, draftContent);
+    if (frame) {
+      const frameHeight = 560;
       return (
         <div className="overflow-auto rounded-xl border border-separator bg-surface-secondary p-2.5 sm:p-3">
           <div
-            className={`mx-auto overflow-auto rounded-lg border border-separator bg-surface transition-all ${
-              viewport === 'mobile'
-                ? 'w-full max-w-[375px]'
-                : viewport === 'tablet'
-                  ? 'w-full max-w-[768px]'
-                  : 'w-full'
-            }`}
+            className="mx-auto w-full overflow-auto rounded-lg border border-separator bg-surface"
             style={{ height: `${frameHeight}px` }}
           >
             <iframe
               ref={iframeRef}
               title={`Artifact ${activeArtifact.title}`}
-              srcDoc={activeArtifact.type === 'html' ? draftContent : undefined}
-              src={activeArtifact.type === 'svg' && !hasUnsavedChanges ? (previewUrl ?? undefined) : undefined}
-              sandbox="allow-scripts"
-              className="border-0"
+              {...frame}
+              className="block border-0"
               style={
                 previewZoom === 1
                   ? { width: '100%', height: `${frameHeight}px` }
@@ -409,7 +403,7 @@ export function ArtifactsView({
                 onPress={() => setViewLayout('single')}
                 className="whitespace-nowrap"
               >
-                Satu Tampilan
+                Detail &amp; Kode
               </Button>
             </div>
 
@@ -525,145 +519,70 @@ export function ArtifactsView({
           </div>
         </EmptyState.Root>
       ) : viewLayout === 'canvas' ? (
-        <div
-          className="rounded-xl border border-separator bg-surface-secondary/70 p-4 sm:p-5"
-          style={{
-            backgroundImage: 'radial-gradient(var(--separator) 1px, transparent 1px)',
-            backgroundSize: '18px 18px',
-          }}
-        >
-          <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
-            {filteredArtifacts.map((item) => {
-              const statusMeta = getArtifactStatusMeta(item.status);
-              const createdIso = item.createdAt ?? item.updatedAt;
-              const thumbPreviewUrl =
-                item.type === 'html' || item.type === 'svg'
-                  ? `/api/harness/artifact-preview/${encodeURIComponent(item.file)}?theme=${
-                      isDark ? 'dark' : 'light'
-                    }&v=${item.version}`
-                  : null;
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+          {filteredArtifacts.map((item) => {
+            const statusMeta = getArtifactStatusMeta(item.status);
+            const createdIso = item.createdAt ?? item.updatedAt;
+            const hasFramePreview = item.type === 'html' || item.type === 'svg';
 
-              return (
-                <Card.Root
-                  key={item.id}
-                  className="flex flex-col overflow-hidden border border-separator bg-surface shadow-xs transition-colors hover:border-accent"
-                >
-                  <div className="flex items-start justify-between gap-2 border-b border-separator px-3.5 py-2.5">
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold text-foreground">{item.title}</p>
-                      <p className="truncate font-mono text-[11px] text-muted">{item.file}</p>
-                    </div>
-                    <div className="flex shrink-0 items-center gap-1.5">
-                      <Chip size="sm" variant="soft" color={statusMeta.color}>
-                        {statusMeta.label}
-                      </Chip>
-                      <span className="rounded border border-separator bg-surface-secondary px-1.5 py-0.5 font-mono text-[11px] text-muted">
-                        v{item.version}
-                      </span>
-                    </div>
+            return (
+              <Card.Root
+                key={item.id}
+                className="flex flex-col overflow-hidden border border-separator bg-surface shadow-xs transition-colors hover:border-accent"
+              >
+                <div className="flex items-start justify-between gap-2 border-b border-separator px-3.5 py-2.5">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold text-foreground">{item.title}</p>
+                    <p className="truncate font-mono text-[11px] text-muted">{item.file}</p>
                   </div>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSelectedId(item.id);
-                      setViewLayout('single');
-                    }}
-                    className="group relative h-56 w-full overflow-hidden bg-surface-secondary/60 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-                  >
-                    {thumbPreviewUrl ? (
-                      <iframe
-                        title={`Preview ${item.title}`}
-                        src={thumbPreviewUrl}
-                        sandbox="allow-scripts allow-same-origin"
-                        className="pointer-events-none h-[448px] w-[200%] origin-top-left scale-50 border-0 bg-white"
-                      />
-                    ) : (
-                      <div className="flex h-full flex-col items-center justify-center gap-2 p-4 text-center">
-                        <Chip size="sm" variant="soft" color={getArtifactTypeMeta(item.type).color}>
-                          {getArtifactTypeMeta(item.type).label}
-                        </Chip>
-                        <p className="line-clamp-3 max-w-xs text-xs text-muted">
-                          {item.description || 'Klik untuk membuka dan mengedit tampilan ini.'}
-                        </p>
-                      </div>
-                    )}
-                    <span className="absolute right-2.5 bottom-2.5 rounded-md border border-separator bg-surface/90 px-2.5 py-1 text-xs font-medium text-foreground opacity-0 shadow-xs transition-opacity group-hover:opacity-100">
-                      Buka &amp; Edit
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    <Chip size="sm" variant="soft" color={statusMeta.color}>
+                      {statusMeta.label}
+                    </Chip>
+                    <span className="rounded border border-separator bg-surface-secondary px-1.5 py-0.5 font-mono text-[11px] text-muted">
+                      v{item.version}
                     </span>
-                  </button>
-
-                  <div className="flex flex-col gap-2 border-t border-separator px-3.5 py-2.5 text-[11px] text-muted">
-                    <div className="flex items-center justify-between gap-2">
-                      <span>
-                        Dibuat:{' '}
-                        <time
-                          dateTime={createdIso}
-                          title={formatExactDateTime(createdIso)}
-                          className="font-mono text-foreground/85 tabular-nums"
-                        >
-                          {formatDateTime(createdIso)}
-                        </time>
-                      </span>
-                      <span>
-                        Update:{' '}
-                        <time
-                          dateTime={item.updatedAt}
-                          title={formatExactDateTime(item.updatedAt)}
-                          className="font-mono text-foreground/85 tabular-nums"
-                        >
-                          {formatDateTime(item.updatedAt)}
-                        </time>
-                      </span>
-                    </div>
-
-                    <div className="flex items-center justify-between gap-2">
-                      <Select.Root
-                        aria-label={`Ubah status ${item.title}`}
-                        value={item.status ?? 'draft'}
-                        isDisabled={updatingStatusId === item.id}
-                        onChange={(val) => {
-                          if (val) void handleStatusChange(item.id, String(val) as ArtifactStatus);
-                        }}
-                        variant="secondary"
-                        className="w-36"
-                      >
-                        <Select.Trigger className="min-h-8 items-center text-xs">
-                          <Select.Value className="truncate" />
-                          <Select.Indicator />
-                        </Select.Trigger>
-                        <Select.Popover>
-                          <ListBox>
-                            {ARTIFACT_STATUSES.map((st) => (
-                              <ListBox.Item
-                                key={st}
-                                id={st}
-                                textValue={getArtifactStatusMeta(st).label}
-                              >
-                                {getArtifactStatusMeta(st).label}
-                                <ListBox.ItemIndicator />
-                              </ListBox.Item>
-                            ))}
-                          </ListBox>
-                        </Select.Popover>
-                      </Select.Root>
-
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        onPress={() => {
-                          setSelectedId(item.id);
-                          setViewLayout('single');
-                        }}
-                      >
-                        Detail
-                      </Button>
-                    </div>
                   </div>
-                </Card.Root>
-              );
-            })}
-          </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedId(item.id);
+                    setViewLayout('single');
+                  }}
+                  className="group relative h-56 w-full overflow-hidden bg-surface-secondary/60 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                >
+                  {hasFramePreview ? (
+                    <ArtifactThumbnail artifact={item} />
+                  ) : (
+                    <div className="flex h-full flex-col items-center justify-center gap-2 p-4 text-center">
+                      <Chip size="sm" variant="soft" color={getArtifactTypeMeta(item.type).color}>
+                        {getArtifactTypeMeta(item.type).label}
+                      </Chip>
+                      <p className="line-clamp-3 max-w-xs text-xs text-muted">
+                        {item.description || 'Klik untuk membuka dan mengedit tampilan ini.'}
+                      </p>
+                    </div>
+                  )}
+                  <span className="absolute right-2.5 bottom-2.5 rounded-md border border-separator bg-surface/90 px-2.5 py-1 text-xs font-medium text-foreground opacity-0 shadow-xs transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+                    Buka &amp; Edit
+                  </span>
+                </button>
+
+                <div className="flex items-center justify-between gap-2 border-t border-separator px-3.5 py-2.5 text-[11px] text-muted">
+                  <span>{getArtifactTypeMeta(item.type).label} · v{item.version}</span>
+                  <time
+                    dateTime={createdIso}
+                    title={formatExactDateTime(createdIso)}
+                    className="font-mono text-foreground/85 tabular-nums"
+                  >
+                    {formatDateTime(item.updatedAt)}
+                  </time>
+                </div>
+              </Card.Root>
+            );
+          })}
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
@@ -720,7 +639,7 @@ export function ArtifactsView({
             })}
           </aside>
 
-          {/* Artifact Canvas */}
+          {/* Artifact Detail */}
           {activeArtifact && (
             <section className="min-w-0 lg:col-span-8">
               <Card.Root className="border border-separator bg-surface p-3.5 shadow-xs sm:p-4">
@@ -843,32 +762,6 @@ export function ArtifactsView({
                           Task {activeArtifact.issueId}
                         </Button>
                       )}
-                      {(activeArtifact.type === 'html' || activeArtifact.type === 'svg') &&
-                        paneMode !== 'code' && (
-                          <div className="inline-flex rounded-lg border border-separator bg-surface-secondary p-0.5">
-                            <Button
-                              size="sm"
-                              variant={viewport === 'desktop' ? 'secondary' : 'ghost'}
-                              onPress={() => setViewport('desktop')}
-                            >
-                              Desktop
-                            </Button>
-                            <Button
-                              size="sm"
-                              variant={viewport === 'tablet' ? 'secondary' : 'ghost'}
-                              onPress={() => setViewport('tablet')}
-                            >
-                              Tablet 768px
-                            </Button>
-                            <Button
-                              size="sm"
-                              variant={viewport === 'mobile' ? 'secondary' : 'ghost'}
-                              onPress={() => setViewport('mobile')}
-                            >
-                              Mobile 375px
-                            </Button>
-                          </div>
-                        )}
                       {activeArtifact.type !== 'mermaid' && paneMode !== 'code' && (
                         <div
                           className="inline-flex items-center rounded-lg border border-separator bg-surface-secondary p-0.5"

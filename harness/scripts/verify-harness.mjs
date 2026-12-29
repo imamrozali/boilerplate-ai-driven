@@ -75,6 +75,9 @@ async function fileExists(targetPath) {
 
 async function runWebGates(repoCwd, includeE2e) {
   const hygieneScript = path.join(DEFAULT_REPO_ROOT, 'harness', 'scripts', 'check-ai-hygiene.mjs');
+  const docLinksScript = path.join(DEFAULT_REPO_ROOT, 'harness', 'scripts', 'check-doc-links.mjs');
+  const agentContextScript = path.join(DEFAULT_REPO_ROOT, 'harness', 'scripts', 'check-agent-context.mjs');
+  const reactLayersScript = path.join(DEFAULT_REPO_ROOT, 'harness', 'scripts', 'check-react-layers.mjs');
   const biomeBin = path.join(repoCwd, 'node_modules', '.bin', 'biome');
   const vitestBin = path.join(repoCwd, 'node_modules', '.bin', 'vitest');
   const tscBin = path.join(repoCwd, 'node_modules', '.bin', 'tsc');
@@ -94,6 +97,35 @@ async function runWebGates(repoCwd, includeE2e) {
       exitCode: hygieneRes.exitCode,
       durationMs: hygieneRes.durationMs,
       output: hygieneRes.output || 'AI Hygiene & Anti-Bypass checks passed.',
+    });
+  }
+
+  let docsPassed = true;
+  if ((await fileExists(docLinksScript)) && (await fileExists(agentContextScript))) {
+    const linksRes = await runCommand(process.execPath, [docLinksScript], DEFAULT_REPO_ROOT);
+    const contextRes = await runCommand(process.execPath, [agentContextScript], DEFAULT_REPO_ROOT);
+    docsPassed = linksRes.exitCode === 0 && contextRes.exitCode === 0;
+    gates.push({
+      name: 'docs-check',
+      command: 'npm run docs:check',
+      status: docsPassed ? 'passed' : 'failed',
+      exitCode: docsPassed ? 0 : 1,
+      durationMs: linksRes.durationMs + contextRes.durationMs,
+      output: [linksRes.output, contextRes.output].filter(Boolean).join('\n'),
+    });
+  }
+
+  let layersPassed = true;
+  if (await fileExists(reactLayersScript)) {
+    const layersRes = await runCommand(process.execPath, [reactLayersScript], DEFAULT_REPO_ROOT);
+    layersPassed = layersRes.exitCode === 0;
+    gates.push({
+      name: 'react-layers',
+      command: 'npm run check:layers',
+      status: layersPassed ? 'passed' : 'failed',
+      exitCode: layersRes.exitCode,
+      durationMs: layersRes.durationMs,
+      output: layersRes.output || 'React layer checks passed.',
     });
   }
 
@@ -136,7 +168,7 @@ async function runWebGates(repoCwd, includeE2e) {
   });
 
   let buildRes = { exitCode: 1 };
-  if (hygienePassed && lintPassed && unitPassed && tscRes.exitCode === 0) {
+  if (hygienePassed && docsPassed && layersPassed && lintPassed && unitPassed && tscRes.exitCode === 0) {
     buildRes = await runCommand(rsbuildBin, ['build'], repoCwd);
     gates.push({
       name: 'build',

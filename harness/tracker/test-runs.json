@@ -1,3 +1,56 @@
 {
-  "runs": []
+  "runs": [
+    {
+      "id": "run-1797933566898",
+      "timestamp": "2026-12-22T09:59:26.896Z",
+      "repo": "main/web",
+      "command": "npm run verify",
+      "status": "failed",
+      "durationMs": 612,
+      "issueId": null,
+      "summary": "Verification failed at typecheck gate.",
+      "gates": [
+        {
+          "name": "hygiene",
+          "command": "node harness/scripts/check-ai-hygiene.mjs",
+          "status": "passed",
+          "exitCode": 0,
+          "durationMs": 197,
+          "output": "AI Hygiene & Anti-Bypass Check passed (0 violations)."
+        },
+        {
+          "name": "docs-check",
+          "command": "npm run docs:check",
+          "status": "passed",
+          "exitCode": 0,
+          "durationMs": 308,
+          "output": "Doc link check passed (29 markdown files verified).\nAgent context check passed (4 files within budget)."
+        },
+        {
+          "name": "react-layers",
+          "command": "npm run check:layers",
+          "status": "passed",
+          "exitCode": 0,
+          "durationMs": 104,
+          "output": "React layer check passed (3 .tsx files verified)."
+        },
+        {
+          "name": "typecheck",
+          "command": "tsc --noEmit",
+          "status": "failed",
+          "exitCode": 1,
+          "durationMs": 1,
+          "output": "spawn /Users/muhammadimamrozali/Products/boilerplate-ai-driven/main/web/node_modules/.bin/tsc ENOENT"
+        },
+        {
+          "name": "build",
+          "command": "rsbuild build",
+          "status": "skipped",
+          "exitCode": 1,
+          "durationMs": 0,
+          "output": "Skipped because an earlier gate failed."
+        }
+      ]
+    }
+  ]
 }

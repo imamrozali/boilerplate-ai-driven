@@ -27,13 +27,20 @@ export const ARTIFACT_STATUSES: ArtifactStatus[] = ['draft', 'in_review', 'appro
 export const SECTION_LABELS: Record<string, string> = {
   Overview: 'Mulai di Sini',
   'Architecture & Rules': 'Panduan & Standar',
+  Runbooks: 'Runbooks & SOP',
   Specs: 'Spesifikasi Fitur',
-  Plans: 'Rencana & Keputusan',
+  Plans: 'Rencana & Status',
+  ADR: 'Keputusan Arsitektur (ADR)',
   Artifacts: 'Prototipe & Diagram',
 };
 
 export const DOC_NAV_LABELS: Record<string, string> = {
   'AGENTS.md': 'Panduan Utama AI',
+  'README.md': 'Ringkasan Workspace',
+  'CLAUDE.md': 'Adapter Claude Code',
+  'GEMINI.md': 'Adapter Gemini CLI',
+  'CONTRIBUTING.md': 'Panduan Kontribusi',
+  'SECURITY.md': 'Kebijakan Keamanan',
   'harness/README.md': 'Cara Kerja Boilerplate',
   'harness/architecture.md': 'Struktur Proyek & Tech Stack',
   'harness/business-analysis.md': 'Analisis Bisnis & Produk',
@@ -51,6 +58,9 @@ export const DOC_NAV_LABELS: Record<string, string> = {
   'harness/specs/TEMPLATE.md': 'Template Spesifikasi Fitur',
   'harness/plans/ACTIVE.md': 'Status & Pekerjaan Aktif',
   'harness/plans/DECISIONS.md': 'Catatan Keputusan (ADR)',
+  'harness/adr/README.md': 'Panduan ADR',
+  'harness/adr/0000-template.md': 'Template ADR',
+  'harness/runbooks/README.md': 'Panduan Runbooks',
   'harness/artifacts/README.md': 'Panduan Prototipe & Diagram',
 };
 

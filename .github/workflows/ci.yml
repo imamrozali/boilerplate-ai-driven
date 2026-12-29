@@ -21,6 +21,12 @@ jobs:
       - name: AI Hygiene & Anti-Bypass Guard
         run: npm run check:hygiene
 
+      - name: Docs Links & Agent Context Check
+        run: npm run docs:check
+
+      - name: React Layer Boundary Check
+        run: npm run check:layers
+
       - name: Lint & Static A11y (Biome)
         run: npm run lint
 

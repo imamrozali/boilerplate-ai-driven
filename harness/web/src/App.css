@@ -121,9 +121,107 @@
   animation: harness-logo-pulse 1.8s ease-in-out infinite;
 }
 
+@keyframes view-enter {
+  from {
+    opacity: 0;
+  }
+}
+
+.view-enter {
+  animation: view-enter 220ms ease-out;
+}
+
+.collapse-grid {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    grid-template-rows 220ms cubic-bezier(0.32, 0.72, 0, 1),
+    opacity 180ms ease-out,
+    visibility 220ms;
+}
+
+.collapse-grid[data-open="true"] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  visibility: visible;
+}
+
+.smooth-details {
+  interpolate-size: allow-keywords;
+}
+
+.smooth-details::details-content {
+  height: 0;
+  overflow: clip;
+  opacity: 0;
+  transition:
+    height 220ms cubic-bezier(0.32, 0.72, 0, 1),
+    opacity 180ms ease-out,
+    content-visibility 220ms allow-discrete;
+}
+
+.smooth-details[open]::details-content {
+  height: auto;
+  opacity: 1;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .harness-overlay-enter,
-  .harness-logo-pulse {
+  .harness-logo-pulse,
+  .view-enter {
     animation: none;
+  }
+
+  .collapse-grid,
+  .smooth-details::details-content {
+    transition: none;
+  }
+}
+
+/* Scrollbar tipis & membulat */
+:root,
+.light,
+.dark,
+[data-theme] {
+  --scrollbar-thumb-rest: color-mix(in oklab, var(--muted) 45%, transparent);
+  --scrollbar-thumb-hover: color-mix(in oklab, var(--muted) 75%, transparent);
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb-rest) transparent;
+}
+
+@supports selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: auto !important;
+    scrollbar-color: auto !important;
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  ::-webkit-scrollbar-track,
+  ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-button {
+    display: none;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    border: 2px solid transparent;
+    border-radius: 999px;
+    background: var(--scrollbar-thumb-rest) padding-box;
+  }
+
+  ::-webkit-scrollbar-thumb:hover,
+  ::-webkit-scrollbar-thumb:active {
+    background: var(--scrollbar-thumb-hover) padding-box;
   }
 }

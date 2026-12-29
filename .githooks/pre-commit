@@ -25,6 +25,8 @@ fi
 
 # 2. Run fast static & AI hygiene checks before commit
 npm run check:hygiene
+npm run docs:check
+npm run check:layers
 npm run lint
 npm run typecheck
 npm run test

@@ -18,9 +18,9 @@ File ini selalu mencerminkan kondisi terbaru proyek agar AI agent pada sesi mana
 
 ## Session Handoff Notes
 
-- **Last Updated (UTC)**: `2026-12-15T10:00:33.000Z`
-- **Last Agent / Scope**: Finalisasi Full-AI App Boilerplate (reset tracker & test-runs agar siap dipakai proyek baru).
-- **Verification State**: `npm run verify:e2e` lulus semua 4 gate (`lint`, `typecheck`, `build`, `e2e` 10/10 passed) sebelum reset `test-runs.json`.
+- **Last Updated (UTC)**: `2026-12-29T13:07:00.000Z`
+- **Last Agent / Scope**: Penyelarasan konfigurasi global dari `aksara-foundation` (`GEMINI.md`, `CONTRIBUTING.md`, `SECURITY.md`, `.nvmrc`, `.github/dependabot.yml`, penguatan `.gitignore`, integrasi `docs:check` & `check:layers` ke CI & `.githooks/pre-commit`, serta label root docs di `harness/web`).
+- **Verification State**: `npm run docs:check`, `npm run check:layers`, `npm run check:hygiene`, `npm run harness:typecheck`, dan `npm run harness:build` lulus. (`main/web/node_modules` belum di-install; jalankan `npm run install:all` untuk `npm run verify:e2e`).
 - **Next Step**: Buat tiket pertama atau konfirmasi Product Brief ([`harness/specs/000-product-brief.md`](../specs/000-product-brief.md)) dan [`harness/DESIGN.md`](../DESIGN.md) sebelum membangun fitur pertama.
 
 ## Next Up (Prioritas Berikutnya)

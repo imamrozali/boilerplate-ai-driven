@@ -1,0 +1,35 @@
+{
+  "pan": {
+    "x": 512.9180144330817,
+    "y": 215.54536762797676
+  },
+  "zoom": 0.46,
+  "positions": {
+    "coming-soon.html": {
+      "x": -112,
+      "y": -18
+    }
+  },
+  "groups": [
+    {
+      "id": "grp-1798552731204",
+      "title": "Flow Group 1",
+      "x": -139,
+      "y": -68,
+      "width": 746,
+      "height": 492,
+      "color": "neutral"
+    }
+  ],
+  "comments": [
+    {
+      "id": "cmt-1798552694137",
+      "x": 139,
+      "y": 151,
+      "text": "hello\n",
+      "resolved": false,
+      "createdAt": "2026-12-29T13:58:14.137Z"
+    }
+  ],
+  "updatedAt": "2026-12-29T14:02:32.184Z"
+}

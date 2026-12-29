@@ -2,10 +2,20 @@
 .DS_Store
 *.local
 *.log*
+*.tmp
+*.bak
 .env
 .env.*
 !.env.example
+*.pem
+*.key
+*.crt
+.vercel/
 .impeccable/
+.windsurf/
+.agents/
+.claude/
+.gemini/
 
 # Dependencies & Build Outputs
 node_modules/

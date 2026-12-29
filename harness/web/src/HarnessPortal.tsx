@@ -10,7 +10,6 @@ import {
   fetchDoc,
   fetchDocs,
   fetchIssues,
-  fetchRepos,
   fetchTestRuns,
   loginHarness,
   logoutHarness,
@@ -23,7 +22,6 @@ import { CreateIssueModal } from './components/CreateIssueModal';
 import { DocsView } from './components/DocsView';
 import { IssueDetailDrawer } from './components/IssueDetailDrawer';
 import { JiraView } from './components/JiraView';
-import { TestRunsView } from './components/TestRunsView';
 import { applyTheme, readStoredTheme } from './theme';
 import type {
   AddDiscussionPayload,
@@ -37,14 +35,13 @@ import type {
   TestRun,
   UpdateArtifactPayload,
   UpdateIssuePayload,
-  WorkspaceRepo,
 } from './types';
 
 function readInitialUrlState(): { tab: PortalTab; doc: string; issue: string | null } {
   const params = new URLSearchParams(window.location.search);
   const rawTab = params.get('tab');
   const tab: PortalTab =
-    rawTab === 'jira' || rawTab === 'artifacts' || rawTab === 'tests'
+    rawTab === 'jira' || rawTab === 'artifacts'
       ? rawTab
       : 'docs';
   const doc = params.get('doc') || 'AGENTS.md';
@@ -121,8 +118,6 @@ export default function HarnessPortal() {
 
   const [isDark, setIsDark] = useState<boolean>(() => readStoredTheme());
 
-  const [repos, setRepos] = useState<WorkspaceRepo[]>([]);
-
   const [docs, setDocs] = useState<DocSummary[]>([]);
   const [docsLoading, setDocsLoading] = useState(true);
   const [docsError, setDocsError] = useState<string | null>(null);
@@ -140,12 +135,9 @@ export default function HarnessPortal() {
   const [artifactsError, setArtifactsError] = useState<string | null>(null);
 
   const [testRuns, setTestRuns] = useState<TestRun[]>([]);
-  const [runsLoading, setRunsLoading] = useState(true);
-  const [runsError, setRunsError] = useState<string | null>(null);
 
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [runningVerifyForIssueId, setRunningVerifyForIssueId] = useState<string | null>(null);
-  const [isRunningVerify, setIsRunningVerify] = useState(false);
 
   const [authStatus, setAuthStatus] = useState<'checking' | 'authenticated' | 'unauthenticated'>(
     'checking',
@@ -162,15 +154,6 @@ export default function HarnessPortal() {
   useEffect(() => {
     syncUrlState(activeTab, selectedDocPath, selectedIssueId);
   }, [activeTab, selectedDocPath, selectedIssueId]);
-
-  const loadReposList = useCallback(async () => {
-    try {
-      const list = await fetchRepos();
-      setRepos(list);
-    } catch {
-      setRepos([]);
-    }
-  }, []);
 
   const loadDocsList = useCallback(async () => {
     setDocsLoading(true);
@@ -226,15 +209,11 @@ export default function HarnessPortal() {
   }, []);
 
   const loadTestRunsData = useCallback(async () => {
-    setRunsLoading(true);
-    setRunsError(null);
     try {
       const data = await fetchTestRuns();
       setTestRuns(data.runs);
-    } catch (err) {
-      setRunsError(err instanceof Error ? err.message : 'Riwayat tes belum bisa dimuat.');
-    } finally {
-      setRunsLoading(false);
+    } catch {
+      // ignore background test-run load errors
     }
   }, []);
 
@@ -258,14 +237,12 @@ export default function HarnessPortal() {
 
   useEffect(() => {
     if (authStatus !== 'authenticated') return;
-    void loadReposList();
     void loadDocsList();
     void loadIssuesData();
     void loadArtifactsData();
     void loadTestRunsData();
   }, [
     authStatus,
-    loadReposList,
     loadDocsList,
     loadIssuesData,
     loadArtifactsData,
@@ -345,13 +322,11 @@ export default function HarnessPortal() {
     includeE2e = false,
     targetRepo = 'web',
   ) => {
-    setIsRunningVerify(true);
     setRunningVerifyForIssueId(issueId);
     try {
       await triggerVerifyRun(issueId, includeE2e, targetRepo);
-      await Promise.all([loadTestRunsData(), loadIssuesData(), loadReposList()]);
+      await Promise.all([loadTestRunsData(), loadIssuesData()]);
     } finally {
-      setIsRunningVerify(false);
       setRunningVerifyForIssueId(null);
     }
   };
@@ -390,7 +365,6 @@ export default function HarnessPortal() {
                   { id: 'docs', label: 'Panduan', count: docs.length },
                   { id: 'jira', label: 'Tugas', count: issues.length },
                   { id: 'artifacts', label: 'Prototipe', count: artifacts.length },
-                  { id: 'tests', label: 'Hasil Tes', count: testRuns.length },
                 ] as const
               ).map((item) => {
                 const isSelected = activeTab === item.id;
@@ -447,13 +421,6 @@ export default function HarnessPortal() {
                       </span>
                       <Tabs.Indicator />
                     </Tabs.Tab>
-                    <Tabs.Tab id="tests" className="h-9 w-auto shrink-0 gap-2 px-3.5 whitespace-nowrap">
-                      <span>Hasil Tes</span>
-                      <span className="rounded-full bg-default px-2 py-0.5 font-mono text-[11px] leading-none text-muted tabular-nums">
-                        {testRuns.length}
-                      </span>
-                      <Tabs.Indicator />
-                    </Tabs.Tab>
                   </Tabs.List>
                 </Tabs.ListContainer>
               </Tabs.Root>
@@ -492,7 +459,6 @@ export default function HarnessPortal() {
               size="sm"
               variant="secondary"
               onPress={() => {
-                void loadReposList();
                 void loadDocsList();
                 void loadSingleDoc(selectedDocPath);
                 void loadIssuesData();
@@ -639,20 +605,6 @@ export default function HarnessPortal() {
             onOpenIssue={(issueId) => setSelectedIssueId(issueId)}
           />
         )}
-
-          {activeTab === 'tests' && (
-            <TestRunsView
-              runs={testRuns}
-              issues={issues}
-              repos={repos}
-              loading={runsLoading}
-              error={runsError}
-              isRunningVerify={isRunningVerify}
-              onRetry={loadTestRunsData}
-              onRunVerify={handleRunVerify}
-              onOpenIssue={(issueId) => setSelectedIssueId(issueId)}
-            />
-          )}
             </>
           )}
         </PortalErrorBoundary>

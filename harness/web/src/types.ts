@@ -1,4 +1,4 @@
-export type PortalTab = 'docs' | 'jira' | 'artifacts' | 'tests';
+export type PortalTab = 'docs' | 'jira' | 'artifacts';
 
 export type ArtifactType = 'html' | 'svg' | 'mermaid' | 'markdown' | 'code';
 export type ArtifactStatus = 'draft' | 'in_review' | 'approved' | 'archived';

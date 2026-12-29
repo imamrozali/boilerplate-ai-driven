@@ -35,7 +35,7 @@ interface DocsViewProps {
   onOpenIssue: (issueId: string) => void;
 }
 
-const SECTION_ORDER = ['Overview', 'Architecture & Rules', 'Specs', 'Plans', 'Artifacts'];
+const SECTION_ORDER = ['Overview', 'Architecture & Rules', 'Runbooks', 'Specs', 'Plans', 'ADR', 'Artifacts'];
 
 export function DocsView({
   docs,
@@ -52,7 +52,17 @@ export function DocsView({
   onOpenIssue,
 }: DocsViewProps) {
   const [query, setQuery] = useState('');
+  const [openSections, setOpenSections] = useState<Record<string, boolean>>({
+    Overview: true,
+  });
   const mobileDrawer = useOverlayState();
+
+  const toggleSection = (section: string, currentlyOpen: boolean) => {
+    setOpenSections((prev) => ({
+      ...prev,
+      [section]: !currentlyOpen,
+    }));
+  };
 
   const knownIssueIds = useMemo(() => new Set(issues.map((i) => i.id)), [issues]);
 
@@ -137,43 +147,79 @@ export function DocsView({
           <p className="mt-1 text-xs text-muted">Coba pakai kata kunci lain.</p>
         </EmptyState.Root>
       ) : (
-        <nav aria-label="Daftar Dokumen" className="space-y-5">
-          {groupedDocs.map(([section, items]) => (
-            <div key={section}>
-              <p className="mb-1.5 px-2 text-xs font-semibold tracking-wide text-muted uppercase">
-                {SECTION_LABELS[section] ?? section}
-              </p>
-              <ul className="space-y-1">
-                {items.map((doc) => {
-                  const isActive = doc.path === selectedDocPath;
-                  return (
-                    <li key={doc.path}>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          onSelectDoc(doc.path);
-                          if (closeOnPick) mobileDrawer.close();
-                        }}
-                        aria-current={isActive ? 'page' : undefined}
-                        className={`flex min-h-11 w-full flex-col items-start rounded-lg px-2.5 py-2 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${
-                          isActive
-                            ? 'bg-accent-soft font-medium text-accent-soft-foreground'
-                            : 'text-foreground/85 hover:bg-surface-secondary'
-                        }`}
-                      >
-                        <span className="line-clamp-1 text-sm">
-                          {getDocNavLabel(doc.path, doc.title)}
-                        </span>
-                        <span className="line-clamp-1 font-mono text-[11px] text-muted">
-                          {doc.path}
-                        </span>
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          ))}
+        <nav aria-label="Daftar Dokumen" className="space-y-2">
+          {groupedDocs.map(([section, items]) => {
+            const hasActiveDoc = items.some((doc) => doc.path === selectedDocPath);
+            const isSearching = query.trim().length > 0;
+            const isExpanded = isSearching
+              ? true
+              : (openSections[section] ?? (section === 'Overview' || hasActiveDoc));
+
+            return (
+              <div key={section} className="rounded-lg">
+                <button
+                  type="button"
+                  aria-expanded={isExpanded}
+                  onClick={() => toggleSection(section, isExpanded)}
+                  className="flex min-h-10 w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left text-xs font-semibold tracking-wide text-muted uppercase transition-colors hover:bg-surface-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                >
+                  <span className="truncate">{SECTION_LABELS[section] ?? section}</span>
+                  <span className="flex shrink-0 items-center gap-1.5">
+                    <span className="rounded-full bg-default px-1.5 py-0.5 font-mono text-[10px] leading-none text-muted tabular-nums">
+                      {items.length}
+                    </span>
+                    <svg
+                      viewBox="0 0 16 16"
+                      width="14"
+                      height="14"
+                      aria-hidden="true"
+                      className={`transition-transform duration-150 ${isExpanded ? 'rotate-90' : ''}`}
+                    >
+                      <path
+                        d="M6 4l4 4-4 4"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.6"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                  </span>
+                </button>
+                {isExpanded ? (
+                  <ul className="mt-1 space-y-1">
+                    {items.map((doc) => {
+                      const isActive = doc.path === selectedDocPath;
+                      return (
+                        <li key={doc.path}>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              onSelectDoc(doc.path);
+                              if (closeOnPick) mobileDrawer.close();
+                            }}
+                            aria-current={isActive ? 'page' : undefined}
+                            className={`flex min-h-11 w-full flex-col items-start rounded-lg px-2.5 py-2 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${
+                              isActive
+                                ? 'bg-accent-soft font-medium text-accent-soft-foreground'
+                                : 'text-foreground/85 hover:bg-surface-secondary'
+                            }`}
+                          >
+                            <span className="line-clamp-1 text-sm">
+                              {getDocNavLabel(doc.path, doc.title)}
+                            </span>
+                            <span className="line-clamp-1 font-mono text-[11px] text-muted">
+                              {doc.path}
+                            </span>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                ) : null}
+              </div>
+            );
+          })}
         </nav>
       )}
       </div>

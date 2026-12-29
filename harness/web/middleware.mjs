@@ -181,8 +181,17 @@ function extractHeadings(content) {
 }
 
 function getDocSection(relPath) {
-  if (relPath === 'AGENTS.md' || relPath === 'harness/README.md') {
+  if (
+    relPath === 'AGENTS.md' ||
+    relPath === 'README.md' ||
+    relPath === 'CLAUDE.md' ||
+    relPath === 'GEMINI.md' ||
+    relPath === 'harness/README.md'
+  ) {
     return 'Overview';
+  }
+  if (relPath.startsWith('harness/runbooks/')) {
+    return 'Runbooks';
   }
   if (relPath.startsWith('harness/specs/')) {
     return 'Specs';
@@ -190,11 +199,23 @@ function getDocSection(relPath) {
   if (relPath.startsWith('harness/plans/')) {
     return 'Plans';
   }
+  if (relPath.startsWith('harness/adr/')) {
+    return 'ADR';
+  }
   if (relPath.startsWith('harness/artifacts/')) {
     return 'Artifacts';
   }
   return 'Architecture & Rules';
 }
+
+const ROOT_ALLOWED_DOCS = [
+  'AGENTS.md',
+  'README.md',
+  'CLAUDE.md',
+  'GEMINI.md',
+  'CONTRIBUTING.md',
+  'SECURITY.md',
+];
 
 function resolveSafeDocPath(rootDir, requestedRelPath) {
   if (!requestedRelPath || typeof requestedRelPath !== 'string') {
@@ -205,10 +226,11 @@ function resolveSafeDocPath(rootDir, requestedRelPath) {
   const absHarnessDir = path.resolve(rootDir, 'harness');
   const absWebDir = path.resolve(rootDir, 'harness', 'web');
   const absScriptsDir = path.resolve(rootDir, 'harness', 'scripts');
-  const absAgentsFile = path.resolve(rootDir, 'AGENTS.md');
 
-  if (absTarget === absAgentsFile) {
-    return { absPath: absTarget, relPath: 'AGENTS.md' };
+  for (const name of ROOT_ALLOWED_DOCS) {
+    if (absTarget === path.resolve(rootDir, name)) {
+      return { absPath: absTarget, relPath: name };
+    }
   }
 
   if (
@@ -301,12 +323,14 @@ async function listDocFiles(rootDir) {
     }
   }
 
-  const agentsPath = path.join(rootDir, 'AGENTS.md');
-  try {
-    await fs.access(agentsPath);
-    results.push({ absPath: agentsPath, relPath: 'AGENTS.md' });
-  } catch {
-    // ignore if AGENTS.md does not exist
+  for (const name of ROOT_ALLOWED_DOCS) {
+    const docPath = path.join(rootDir, name);
+    try {
+      await fs.access(docPath);
+      results.push({ absPath: docPath, relPath: name });
+    } catch {
+      // ignore if root doc does not exist
+    }
   }
 
   await walk(path.join(rootDir, 'harness'));
@@ -329,9 +353,11 @@ async function listDocFiles(rootDir) {
   const sectionOrder = {
     Overview: 0,
     'Architecture & Rules': 1,
-    Specs: 2,
-    Plans: 3,
-    Artifacts: 4,
+    Runbooks: 2,
+    Specs: 3,
+    Plans: 4,
+    ADR: 5,
+    Artifacts: 6,
   };
 
   docs.sort((a, b) => {
@@ -484,6 +510,7 @@ export function createHarnessMiddleware(rootDir = DEFAULT_REPO_ROOT) {
   const issuesFile = path.join(rootDir, 'harness', 'tracker', 'issues.json');
   const testRunsFile = path.join(rootDir, 'harness', 'tracker', 'test-runs.json');
   const artifactsManifestFile = path.join(rootDir, 'harness', 'artifacts', 'manifest.json');
+  const artifactsCanvasFile = path.join(rootDir, 'harness', 'artifacts', 'canvas-layout.json');
 
   return async (req, res, next) => {
     const rawUrl = req.url || '/';
@@ -845,6 +872,1455 @@ export function createHarnessMiddleware(rootDir = DEFAULT_REPO_ROOT) {
         return sendJson(res, 200, { artifact: target, content: updatedContent, data });
       }
 
+function buildPreviewViewerHtml(fileName, content, theme, screens, initialMode, initialLayout) {
+  const safeName = String(fileName).replace(/[<>&"]/g, '');
+  const safePayload = JSON.stringify(content).replace(/</g, '\\u003c');
+  const safeScreens = JSON.stringify(screens).replace(/</g, '\\u003c');
+  const safeCurrentFile = JSON.stringify(fileName).replace(/</g, '\\u003c');
+  const safeLayout = JSON.stringify(initialLayout || {}).replace(/</g, '\\u003c');
+  const initialTheme = theme === 'dark' ? 'dark' : 'light';
+  const startMode = initialMode === 'canvas' ? 'canvas' : 'play';
+
+  return `<!DOCTYPE html>
+<html lang="en" data-theme="${initialTheme}">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Preview — ${safeName}</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f7f7f8;
+      --surface: #ffffff;
+      --surface-2: #f4f4f5;
+      --border: #e4e4e7;
+      --dot: #d4d4d8;
+      --text: #18181b;
+      --muted: #71717a;
+      --accent: #18181b;
+      --accent-fg: #fafafa;
+      --focus: #27272a;
+      --radius: 10px;
+    }
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #0c0c0e;
+      --surface: #18181b;
+      --surface-2: #222226;
+      --border: #2e2e33;
+      --dot: #2e2e33;
+      --text: #f4f4f5;
+      --muted: #a1a1aa;
+      --accent: #e4e4e7;
+      --accent-fg: #18181b;
+      --focus: #d4d4d8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .toolbar {
+      position: relative;
+      z-index: 30;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 14px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+    .left-controls, .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .group {
+      display: inline-flex;
+      padding: 3px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      gap: 2px;
+    }
+    button, a.raw-link, select {
+      min-height: 30px;
+      padding: 0 11px;
+      border: none;
+      border-radius: 7px;
+      background: transparent;
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      transition: background-color 150ms ease, color 150ms ease, box-shadow 150ms ease;
+    }
+    button:focus-visible, a.raw-link:focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+    .select-wrap { position: relative; }
+    .select-trigger {
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      border-radius: var(--radius);
+      min-height: 34px;
+      padding: 0 10px;
+      gap: 8px;
+      max-width: 260px;
+      justify-content: space-between;
+    }
+    .select-trigger-text {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .select-popover {
+      position: absolute;
+      top: calc(100% + 6px);
+      left: 0;
+      z-index: 50;
+      min-width: 260px;
+      max-width: 340px;
+      max-height: 320px;
+      overflow-y: auto;
+      padding: 4px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      box-shadow: 0 12px 32px rgba(0,0,0,0.16);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .select-item {
+      width: 100%;
+      min-height: 34px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      justify-content: space-between;
+      gap: 10px;
+      text-align: left;
+      background: transparent;
+      color: var(--text);
+    }
+    .select-item:hover { background: var(--surface-2); }
+    .select-item[aria-selected="true"] {
+      background: var(--surface-2);
+      font-weight: 600;
+    }
+    .select-item-label {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    button[aria-pressed="true"] {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: 0 1px 2px rgba(0,0,0,0.08);
+    }
+    button.btn-secondary, a.raw-link {
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      border-radius: var(--radius);
+      min-height: 34px;
+    }
+    button:hover:not([aria-pressed="true"]), a.raw-link:hover {
+      background: var(--border);
+    }
+    .meta {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+    .hidden { display: none !important; }
+
+    /* Play Stage */
+    .stage { flex: 1; min-height: 0; padding: 16px; overflow: auto; display: flex; justify-content: center; align-items: flex-start; }
+    .stage.is-full { padding: 0; overflow: hidden; }
+    .frame-wrap { background: #ffffff; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; box-shadow: 0 6px 24px rgba(0,0,0,0.08); }
+    .stage.is-full .frame-wrap { width: 100% !important; height: 100% !important; flex: 1; border: none; border-radius: 0; box-shadow: none; }
+    .frame-wrap.is-mobile { border-radius: 28px; border-width: 2px; }
+    .frame-wrap.is-tablet { border-radius: 16px; border-width: 2px; }
+    iframe { display: block; border: 0; transform-origin: top left; }
+
+    /* Figma Board Canvas */
+    .canvas-stage {
+      position: relative;
+      flex: 1;
+      overflow: hidden;
+      cursor: grab;
+      touch-action: none;
+      user-select: none;
+      background-color: var(--bg);
+      background-image: radial-gradient(var(--dot) 1.15px, transparent 1.15px);
+      background-size: 20px 20px;
+    }
+    .canvas-stage.is-panning { cursor: grabbing; }
+    .canvas-board {
+      position: absolute;
+      left: 0;
+      top: 0;
+      transform-origin: 0 0;
+      will-change: transform;
+    }
+    .artboard {
+      position: absolute;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      width: 360px;
+    }
+    .group-box {
+      position: absolute;
+      z-index: 1;
+      border-radius: 14px;
+      border: 1.5px solid rgba(113,113,122,0.35);
+      background: rgba(113,113,122,0.06);
+      display: flex;
+      flex-direction: column;
+      cursor: grab;
+    }
+    .group-box:active { cursor: grabbing; }
+    .group-box[data-color="blue"] { border-color: rgba(59,130,246,0.45); background: rgba(59,130,246,0.07); }
+    .group-box[data-color="green"] { border-color: rgba(16,185,129,0.45); background: rgba(16,185,129,0.07); }
+    .group-box[data-color="amber"] { border-color: rgba(245,158,11,0.45); background: rgba(245,158,11,0.07); }
+    .group-box[data-color="purple"] { border-color: rgba(168,85,247,0.45); background: rgba(168,85,247,0.07); }
+    .group-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 10px;
+      cursor: grab;
+      border-bottom: 1px dashed rgba(113,113,122,0.25);
+    }
+    .group-head:active { cursor: grabbing; }
+    .group-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text);
+      background: transparent;
+      border: none;
+      padding: 2px 4px;
+      border-radius: 4px;
+      min-width: 80px;
+      flex: 1;
+    }
+    .group-title:focus { outline: 1.5px solid var(--focus); background: var(--surface); }
+    .group-actions { display: inline-flex; align-items: center; gap: 4px; }
+    .group-btn {
+      min-height: 22px;
+      padding: 0 6px;
+      font-size: 11px;
+      border-radius: 5px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .group-btn:hover { color: var(--text); background: var(--surface-2); }
+    .group-resize {
+      position: absolute;
+      right: 4px;
+      bottom: 4px;
+      width: 16px;
+      height: 16px;
+      cursor: nwse-resize;
+      opacity: 0.55;
+    }
+    .group-resize:hover { opacity: 1; }
+    .artboard-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 4px 8px;
+      border-radius: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      cursor: grab;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+    .artboard-head:active { cursor: grabbing; }
+    .artboard-title { font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .artboard-meta { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; color: var(--muted); flex-shrink: 0; }
+    .artboard-box {
+      position: relative;
+      display: block;
+      padding: 0;
+      width: 360px;
+      height: 225px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: #ffffff;
+      overflow: hidden;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.08);
+      cursor: pointer;
+      transition: border-color 150ms ease, box-shadow 150ms ease;
+    }
+    .artboard-box:focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+    .artboard-box:hover {
+      border-color: var(--accent);
+    }
+    .artboard.is-selected .artboard-head {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1.5px var(--accent);
+    }
+    .artboard.is-selected .artboard-box {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px var(--accent), 0 8px 24px rgba(0,0,0,0.12);
+    }
+    .artboard-box iframe { position: absolute; top: 0; left: 0; pointer-events: none; width: 1280px; height: 800px; transform: scale(0.28125); transform-origin: top left; }
+    .artboard-play {
+      position: absolute;
+      right: 10px;
+      bottom: 10px;
+      padding: 5px 11px;
+      border-radius: 8px;
+      background: var(--accent);
+      color: var(--accent-fg);
+      font-size: 11px;
+      font-weight: 600;
+      opacity: 0;
+      cursor: pointer;
+      transition: opacity 150ms ease;
+    }
+    .artboard-box:hover .artboard-play,
+    .artboard.is-selected .artboard-play { opacity: 1; }
+    .group-box.is-selected {
+      border-width: 2px;
+      border-color: var(--accent) !important;
+      box-shadow: 0 0 0 2px color-mix(in oklab, var(--accent) 28%, transparent);
+    }
+    .canvas-stage.is-commenting { cursor: crosshair !important; }
+    .canvas-stage.is-commenting * { cursor: crosshair !important; }
+    .comment-pin {
+      position: absolute;
+      z-index: 25;
+      transform: translate(-50%, -100%);
+    }
+    .comment-dot {
+      width: 28px;
+      height: 28px;
+      min-height: 28px;
+      padding: 0;
+      border-radius: 999px 999px 999px 4px;
+      background: var(--accent);
+      color: var(--accent-fg);
+      border: 2px solid var(--surface);
+      font-size: 11px;
+      font-weight: 700;
+      justify-content: center;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.22);
+      cursor: grab;
+    }
+    .comment-dot.is-resolved {
+      background: #10b981;
+      color: #ffffff;
+    }
+    .comment-popover {
+      position: absolute;
+      top: 0;
+      left: 36px;
+      width: 256px;
+      padding: 10px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      box-shadow: 0 12px 32px rgba(0,0,0,0.18);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      z-index: 40;
+      cursor: default !important;
+      user-select: text;
+    }
+    .comment-popover-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .comment-textarea {
+      width: 100%;
+      min-height: 64px;
+      resize: vertical;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      padding: 7px 9px;
+      font-family: inherit;
+      font-size: 12px;
+      line-height: 1.45;
+    }
+    .comment-textarea:focus { outline: 2px solid var(--focus); outline-offset: 1px; }
+    .comment-body {
+      margin: 0;
+      font-size: 12px;
+      line-height: 1.5;
+      color: var(--text);
+      white-space: pre-wrap;
+      word-break: break-word;
+      padding: 4px 2px;
+    }
+    .comment-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .canvas-hint {
+      position: absolute;
+      left: 14px;
+      bottom: 14px;
+      z-index: 15;
+      padding: 5px 10px;
+      border-radius: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 11px;
+      color: var(--muted);
+      pointer-events: none;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      * { transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <header class="toolbar">
+    <div class="left-controls">
+      <div class="group" role="group" aria-label="Mode">
+        <button type="button" data-mode="canvas" aria-pressed="${startMode === 'canvas'}">Canvas</button>
+        <button type="button" data-mode="play" aria-pressed="${startMode === 'play'}">Play</button>
+      </div>
+      <div id="playScreenControls" class="left-controls ${startMode === 'canvas' ? 'hidden' : ''}">
+        <div class="select-wrap" id="screenSelectWrap">
+          <button type="button" class="select-trigger" id="screenTrigger" aria-haspopup="listbox" aria-expanded="false">
+            <span class="select-trigger-text" id="screenTriggerText">${safeName}</span>
+            <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" style="flex-shrink:0;opacity:.7">
+              <path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
+          <div class="select-popover hidden" id="screenPopover" role="listbox" aria-label="Select screen"></div>
+        </div>
+        <button type="button" class="btn-secondary" id="prevBtn" title="Previous screen">Prev</button>
+        <span class="meta" id="screenIndex">1 / 1</span>
+        <button type="button" class="btn-secondary" id="nextBtn" title="Next screen">Next</button>
+      </div>
+    </div>
+
+    <div class="controls">
+      <div id="playViewportControls" class="controls ${startMode === 'canvas' ? 'hidden' : ''}">
+        <div class="group" role="group" aria-label="Viewport">
+          <button type="button" data-vp="full" aria-pressed="true">Full</button>
+          <button type="button" data-vp="desktop" aria-pressed="false">Desktop 1440px</button>
+          <button type="button" data-vp="tablet" aria-pressed="false">Tablet 768px</button>
+          <button type="button" data-vp="mobile" aria-pressed="false">Mobile 390px</button>
+        </div>
+        <span class="meta" id="scaleLabel">100%</span>
+      </div>
+      <div id="canvasZoomControls" class="left-controls ${startMode === 'play' ? 'hidden' : ''}">
+        <div class="group" role="group" aria-label="Canvas Zoom">
+          <button type="button" id="canvasZoomOut">-</button>
+          <button type="button" id="canvasZoomReset" class="meta">100%</button>
+          <button type="button" id="canvasZoomIn">+</button>
+        </div>
+        <button type="button" class="btn-secondary" id="addGroupBtn">+ Group</button>
+        <button type="button" class="btn-secondary" id="commentModeBtn" aria-pressed="false">+ Comment</button>
+        <button type="button" class="btn-secondary" id="canvasResetPos">Fit View</button>
+        <span class="meta" id="saveStatus">Saved</span>
+      </div>
+      <button type="button" class="btn-secondary" id="themeBtn">Theme</button>
+      <a class="raw-link" id="rawLink" href="?raw=1">Raw</a>
+    </div>
+  </header>
+
+  <main class="stage is-full ${startMode === 'canvas' ? 'hidden' : ''}" id="playStage">
+    <div class="frame-wrap" id="frameWrap">
+      <iframe id="stageFrame" title="Preview ${safeName}" sandbox="allow-scripts"></iframe>
+    </div>
+  </main>
+
+  <main class="canvas-stage ${startMode === 'play' ? 'hidden' : ''}" id="canvasStage">
+    <div class="canvas-board" id="canvasBoard"></div>
+    <div class="canvas-hint">Klik untuk select · Geser untuk pindah · Double-klik atau klik Play untuk Play · Ctrl/Cmd + Scroll untuk zoom</div>
+  </main>
+
+  <script>
+    (function () {
+      var screens = ${safeScreens};
+      var currentFile = ${safeCurrentFile};
+      var currentMode = ${JSON.stringify(startMode)};
+      var savedLayout = ${safeLayout};
+      var currentVp = 'full';
+      var canvasZoom = typeof savedLayout.zoom === 'number' ? savedLayout.zoom : 1;
+      var pan = savedLayout.pan && typeof savedLayout.pan.x === 'number' ? savedLayout.pan : { x: 40, y: 40 };
+      var positions = savedLayout.positions && typeof savedLayout.positions === 'object' ? savedLayout.positions : {};
+      var groups = Array.isArray(savedLayout.groups) ? savedLayout.groups : [];
+      var comments = Array.isArray(savedLayout.comments) ? savedLayout.comments : [];
+      var GROUP_COLORS = ['neutral', 'blue', 'green', 'amber', 'purple'];
+      var selectedCanvasItem = null;
+      var openCommentId = null;
+      var editingCommentId = null;
+      var isCommentMode = false;
+      var saveTimer = null;
+      var contentCache = {};
+      contentCache[currentFile] = ${safePayload};
+
+      var frame = document.getElementById('stageFrame');
+      var wrap = document.getElementById('frameWrap');
+      var playStage = document.getElementById('playStage');
+      var canvasStage = document.getElementById('canvasStage');
+      var canvasBoard = document.getElementById('canvasBoard');
+      var scaleLabel = document.getElementById('scaleLabel');
+      var screenSelectWrap = document.getElementById('screenSelectWrap');
+      var screenTrigger = document.getElementById('screenTrigger');
+      var screenTriggerText = document.getElementById('screenTriggerText');
+      var screenPopover = document.getElementById('screenPopover');
+      var screenIndex = document.getElementById('screenIndex');
+      var rawLink = document.getElementById('rawLink');
+      var playScreenControls = document.getElementById('playScreenControls');
+      var playViewportControls = document.getElementById('playViewportControls');
+      var canvasZoomControls = document.getElementById('canvasZoomControls');
+      var modeButtons = Array.prototype.slice.call(document.querySelectorAll('[data-mode]'));
+      var vpButtons = Array.prototype.slice.call(document.querySelectorAll('[data-vp]'));
+
+      if (!screens.length) {
+        screens = [{ id: currentFile, title: currentFile, file: currentFile, status: 'draft', version: 1 }];
+      }
+
+      var saveStatus = document.getElementById('saveStatus');
+      screens.forEach(function (s, i) {
+        if (!positions[s.file]) {
+          positions[s.file] = { x: (i % 3) * 400, y: Math.floor(i / 3) * 290 };
+        }
+      });
+
+      function persistLayout(immediate) {
+        if (saveTimer) clearTimeout(saveTimer);
+        var run = function () {
+          if (saveStatus) {
+            saveStatus.style.opacity = '0.9';
+            saveStatus.textContent = 'Saving...';
+          }
+          fetch('/api/harness/artifact-canvas', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              pan: pan,
+              zoom: canvasZoom,
+              positions: positions,
+              groups: groups,
+              comments: comments
+            })
+          })
+            .then(function () {
+              if (saveStatus) {
+                saveStatus.textContent = 'Saved';
+                saveStatus.style.opacity = '0.65';
+              }
+            })
+            .catch(function () {
+              if (saveStatus) {
+                saveStatus.textContent = 'Save error';
+                saveStatus.style.opacity = '1';
+              }
+            });
+        };
+        if (immediate) run();
+        else saveTimer = setTimeout(run, 650);
+      }
+
+      function closeScreenPopover() {
+        screenPopover.classList.add('hidden');
+        screenTrigger.setAttribute('aria-expanded', 'false');
+      }
+
+      screens.forEach(function (s) {
+        var itemBtn = document.createElement('button');
+        itemBtn.type = 'button';
+        itemBtn.className = 'select-item';
+        itemBtn.setAttribute('role', 'option');
+        itemBtn.setAttribute('data-file', s.file);
+        itemBtn.setAttribute('aria-selected', String(s.file === currentFile));
+        var lbl = document.createElement('span');
+        lbl.className = 'select-item-label';
+        lbl.textContent = s.title;
+        var chk = document.createElement('span');
+        chk.className = 'meta';
+        chk.textContent = s.file === currentFile ? '✓' : 'v' + (s.version || 1);
+        itemBtn.appendChild(lbl);
+        itemBtn.appendChild(chk);
+        itemBtn.addEventListener('click', function () {
+          selectScreen(s.file);
+          closeScreenPopover();
+        });
+        screenPopover.appendChild(itemBtn);
+      });
+
+      screenTrigger.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var willOpen = screenPopover.classList.contains('hidden');
+        screenPopover.classList.toggle('hidden', !willOpen);
+        screenTrigger.setAttribute('aria-expanded', String(willOpen));
+      });
+
+      document.addEventListener('click', function (e) {
+        if (!screenSelectWrap.contains(e.target)) closeScreenPopover();
+      });
+
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') closeScreenPopover();
+      });
+
+      function fetchScreenContent(file) {
+        if (typeof contentCache[file] === 'string') {
+          return Promise.resolve(contentCache[file]);
+        }
+        return fetch('/api/harness/artifact-preview/' + encodeURIComponent(file) + '?raw=1')
+          .then(function (r) { return r.text(); })
+          .then(function (txt) {
+            contentCache[file] = txt;
+            return txt;
+          });
+      }
+
+      function updateScreenMeta() {
+        var idx = screens.findIndex(function (s) { return s.file === currentFile; });
+        var active = screens[idx >= 0 ? idx : 0];
+        screenIndex.textContent = (idx >= 0 ? idx + 1 : 1) + ' / ' + screens.length;
+        screenTriggerText.textContent = active ? active.title : currentFile;
+        Array.prototype.slice.call(screenPopover.querySelectorAll('.select-item')).forEach(function (el) {
+          var f = el.getAttribute('data-file');
+          var isSel = f === currentFile;
+          el.setAttribute('aria-selected', String(isSel));
+          var s = screens.find(function (x) { return x.file === f; });
+          el.lastChild.textContent = isSel ? '✓' : 'v' + ((s && s.version) || 1);
+        });
+        rawLink.href = '/api/harness/artifact-preview/' + encodeURIComponent(currentFile) + '?raw=1';
+      }
+
+      function selectScreen(file) {
+        currentFile = file;
+        updateScreenMeta();
+        var url = new URL(window.location.href);
+        url.pathname = '/api/harness/artifact-preview/' + encodeURIComponent(file);
+        window.history.replaceState(null, '', url.toString());
+        fetchScreenContent(file).then(function (html) {
+          if (currentFile === file) frame.srcdoc = html;
+        });
+      }
+
+      var specs = {
+        desktop: { width: 1440, height: 900 },
+        tablet: { width: 768, height: 900 },
+        mobile: { width: 390, height: 800 }
+      };
+
+      function layoutPlay() {
+        wrap.classList.remove('is-mobile', 'is-tablet');
+        if (currentVp === 'full') {
+          playStage.classList.add('is-full');
+          frame.style.width = '100%';
+          frame.style.height = '100%';
+          frame.style.transform = 'none';
+          wrap.style.width = '100%';
+          wrap.style.height = '100%';
+          scaleLabel.textContent = '100%';
+          return;
+        }
+        playStage.classList.remove('is-full');
+        if (currentVp === 'mobile') wrap.classList.add('is-mobile');
+        if (currentVp === 'tablet') wrap.classList.add('is-tablet');
+        var cfg = specs[currentVp];
+        var avail = Math.max(280, playStage.clientWidth - 32);
+        var scale = Math.min(1, avail / cfg.width);
+        wrap.style.width = Math.round(cfg.width * scale) + 'px';
+        wrap.style.height = Math.round(cfg.height * scale) + 'px';
+        frame.style.width = cfg.width + 'px';
+        frame.style.height = cfg.height + 'px';
+        frame.style.transform = 'scale(' + scale.toFixed(3) + ')';
+        scaleLabel.textContent = Math.round(scale * 100) + '%';
+      }
+
+      function applyBoardTransform() {
+        canvasBoard.style.transform = 'translate(' + pan.x + 'px, ' + pan.y + 'px) scale(' + canvasZoom + ')';
+        canvasStage.style.backgroundPosition = pan.x + 'px ' + pan.y + 'px';
+        document.getElementById('canvasZoomReset').textContent = Math.round(canvasZoom * 100) + '%';
+      }
+
+      function updateCanvasSelection() {
+        Array.prototype.slice.call(canvasBoard.querySelectorAll('.artboard')).forEach(function (el) {
+          var isSel = selectedCanvasItem && selectedCanvasItem.type === 'screen' && selectedCanvasItem.id === el.getAttribute('data-file');
+          el.classList.toggle('is-selected', Boolean(isSel));
+        });
+        Array.prototype.slice.call(canvasBoard.querySelectorAll('.group-box')).forEach(function (el) {
+          var isSel = selectedCanvasItem && selectedCanvasItem.type === 'group' && selectedCanvasItem.id === el.getAttribute('data-group-id');
+          el.classList.toggle('is-selected', Boolean(isSel));
+        });
+      }
+
+      function renderGroups() {
+        Array.prototype.slice.call(canvasBoard.querySelectorAll('.group-box')).forEach(function (el) {
+          el.remove();
+        });
+        groups.forEach(function (g) {
+          var box = document.createElement('div');
+          box.className = 'group-box' + (selectedCanvasItem && selectedCanvasItem.type === 'group' && selectedCanvasItem.id === g.id ? ' is-selected' : '');
+          box.setAttribute('data-group-id', g.id);
+          box.setAttribute('data-color', g.color || 'neutral');
+          box.style.left = g.x + 'px';
+          box.style.top = g.y + 'px';
+          box.style.width = g.width + 'px';
+          box.style.height = g.height + 'px';
+
+          var head = document.createElement('div');
+          head.className = 'group-head';
+          var titleInput = document.createElement('input');
+          titleInput.type = 'text';
+          titleInput.className = 'group-title';
+          titleInput.value = g.title || 'Group';
+          titleInput.setAttribute('aria-label', 'Group name');
+          titleInput.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+          titleInput.addEventListener('change', function () {
+            g.title = titleInput.value.trim() || 'Group';
+            persistLayout(true);
+          });
+
+          var actions = document.createElement('div');
+          actions.className = 'group-actions';
+          var colorBtn = document.createElement('button');
+          colorBtn.type = 'button';
+          colorBtn.className = 'group-btn';
+          colorBtn.textContent = 'Color';
+          colorBtn.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+          colorBtn.addEventListener('click', function (e) {
+            e.stopPropagation();
+            var idx = GROUP_COLORS.indexOf(g.color || 'neutral');
+            g.color = GROUP_COLORS[(idx + 1) % GROUP_COLORS.length];
+            box.setAttribute('data-color', g.color);
+            persistLayout(true);
+          });
+
+          var delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'group-btn';
+          delBtn.textContent = '×';
+          delBtn.title = 'Delete group';
+          delBtn.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+          delBtn.addEventListener('click', function (e) {
+            e.stopPropagation();
+            groups = groups.filter(function (item) { return item.id !== g.id; });
+            renderGroups();
+            persistLayout(true);
+          });
+
+          actions.appendChild(colorBtn);
+          actions.appendChild(delBtn);
+          head.appendChild(titleInput);
+          head.appendChild(actions);
+
+          function startGroupDrag(e, handleEl) {
+            if (isCommentMode) return;
+            e.stopPropagation();
+            selectedCanvasItem = { type: 'group', id: g.id };
+            updateCanvasSelection();
+            var startX = e.clientX;
+            var startY = e.clientY;
+            var origX = g.x;
+            var origY = g.y;
+            var moved = false;
+            var childOrigins = {};
+            screens.forEach(function (s) {
+              var p = positions[s.file];
+              if (!p) return;
+              var cx = p.x + 180;
+              var cy = p.y + 112;
+              if (cx >= g.x && cx <= g.x + g.width && cy >= g.y && cy <= g.y + g.height) {
+                childOrigins[s.file] = { x: p.x, y: p.y };
+              }
+            });
+            var commentOrigins = captureChildComments(g.x, g.y, g.x + g.width, g.y + g.height);
+            handleEl.setPointerCapture(e.pointerId);
+            function onMove(ev) {
+              var dx = (ev.clientX - startX) / canvasZoom;
+              var dy = (ev.clientY - startY) / canvasZoom;
+              if (Math.abs(ev.clientX - startX) > 3 || Math.abs(ev.clientY - startY) > 3) moved = true;
+              if (!moved) return;
+              g.x = Math.round(origX + dx);
+              g.y = Math.round(origY + dy);
+              box.style.left = g.x + 'px';
+              box.style.top = g.y + 'px';
+              Object.keys(childOrigins).forEach(function (file) {
+                positions[file] = {
+                  x: Math.round(childOrigins[file].x + dx),
+                  y: Math.round(childOrigins[file].y + dy),
+                };
+                var art = canvasBoard.querySelector('.artboard[data-file="' + CSS.escape(file) + '"]');
+                if (art) {
+                  art.style.left = positions[file].x + 'px';
+                  art.style.top = positions[file].y + 'px';
+                }
+              });
+              moveChildComments(commentOrigins, dx, dy);
+            }
+            function onUp(ev) {
+              handleEl.releasePointerCapture(ev.pointerId);
+              handleEl.removeEventListener('pointermove', onMove);
+              handleEl.removeEventListener('pointerup', onUp);
+              if (moved) persistLayout(false);
+            }
+            handleEl.addEventListener('pointermove', onMove);
+            handleEl.addEventListener('pointerup', onUp);
+          }
+
+          head.addEventListener('pointerdown', function (e) { startGroupDrag(e, head); });
+          box.addEventListener('pointerdown', function (e) {
+            if (e.target === box) startGroupDrag(e, box);
+          });
+
+          var resizeHandle = document.createElement('div');
+          resizeHandle.className = 'group-resize';
+          resizeHandle.title = 'Resize group';
+          resizeHandle.innerHTML = '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M10 14l4-4M6 14l8-8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
+          resizeHandle.addEventListener('pointerdown', function (e) {
+            e.stopPropagation();
+            var startX = e.clientX;
+            var startY = e.clientY;
+            var origW = g.width;
+            var origH = g.height;
+            resizeHandle.setPointerCapture(e.pointerId);
+            function onMove(ev) {
+              g.width = Math.max(240, Math.round(origW + (ev.clientX - startX) / canvasZoom));
+              g.height = Math.max(180, Math.round(origH + (ev.clientY - startY) / canvasZoom));
+              box.style.width = g.width + 'px';
+              box.style.height = g.height + 'px';
+            }
+            function onUp(ev) {
+              resizeHandle.releasePointerCapture(ev.pointerId);
+              resizeHandle.removeEventListener('pointermove', onMove);
+              resizeHandle.removeEventListener('pointerup', onUp);
+              persistLayout(false);
+            }
+            resizeHandle.addEventListener('pointermove', onMove);
+            resizeHandle.addEventListener('pointerup', onUp);
+          });
+
+          box.appendChild(head);
+          box.appendChild(resizeHandle);
+          canvasBoard.appendChild(box);
+        });
+      }
+
+      function captureChildComments(minX, minY, maxX, maxY) {
+        var map = {};
+        comments.forEach(function (c) {
+          if (c.x >= minX && c.x <= maxX && c.y >= minY && c.y <= maxY) {
+            map[c.id] = { x: c.x, y: c.y };
+          }
+        });
+        return map;
+      }
+
+      function moveChildComments(commentOrigins, dx, dy) {
+        comments.forEach(function (c) {
+          var orig = commentOrigins[c.id];
+          if (!orig) return;
+          c.x = Math.round(orig.x + dx);
+          c.y = Math.round(orig.y + dy);
+          var pinEl = canvasBoard.querySelector('.comment-pin[data-comment-id="' + CSS.escape(c.id) + '"]');
+          if (pinEl) {
+            pinEl.style.left = c.x + 'px';
+            pinEl.style.top = c.y + 'px';
+          }
+        });
+      }
+
+      function renderComments() {
+        Array.prototype.slice.call(canvasBoard.querySelectorAll('.comment-pin')).forEach(function (el) {
+          el.remove();
+        });
+        comments.forEach(function (c, idx) {
+          var pin = document.createElement('div');
+          pin.className = 'comment-pin';
+          pin.setAttribute('data-comment-id', c.id);
+          pin.style.left = c.x + 'px';
+          pin.style.top = c.y + 'px';
+
+          var dot = document.createElement('button');
+          dot.type = 'button';
+          dot.className = 'comment-dot' + (c.resolved ? ' is-resolved' : '');
+          dot.textContent = c.resolved ? '✓' : String(idx + 1);
+          dot.title = c.text ? c.text : 'Comment #' + (idx + 1);
+
+          dot.addEventListener('pointerdown', function (e) {
+            e.stopPropagation();
+            var startX = e.clientX;
+            var startY = e.clientY;
+            var origX = c.x;
+            var origY = c.y;
+            var moved = false;
+            dot.setPointerCapture(e.pointerId);
+            function onMove(ev) {
+              var dx = ev.clientX - startX;
+              var dy = ev.clientY - startY;
+              if (Math.abs(dx) > 4 || Math.abs(dy) > 4) moved = true;
+              if (!moved) return;
+              c.x = Math.round(origX + dx / canvasZoom);
+              c.y = Math.round(origY + dy / canvasZoom);
+              pin.style.left = c.x + 'px';
+              pin.style.top = c.y + 'px';
+            }
+            function onUp(ev) {
+              dot.releasePointerCapture(ev.pointerId);
+              dot.removeEventListener('pointermove', onMove);
+              dot.removeEventListener('pointerup', onUp);
+              if (moved) {
+                persistLayout(false);
+              } else {
+                openCommentId = openCommentId === c.id ? null : c.id;
+                editingCommentId = !c.text ? c.id : null;
+                renderComments();
+              }
+            }
+            dot.addEventListener('pointermove', onMove);
+            dot.addEventListener('pointerup', onUp);
+          });
+
+          pin.appendChild(dot);
+
+          if (openCommentId === c.id) {
+            var pop = document.createElement('div');
+            pop.className = 'comment-popover';
+            pop.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+
+            var pHead = document.createElement('div');
+            pHead.className = 'comment-popover-head';
+            var label = document.createElement('span');
+            label.className = 'meta';
+            label.textContent = 'Comment #' + (idx + 1);
+            var closeBtn = document.createElement('button');
+            closeBtn.type = 'button';
+            closeBtn.className = 'group-btn';
+            closeBtn.textContent = 'Close';
+            closeBtn.addEventListener('click', function () {
+              openCommentId = null;
+              renderComments();
+            });
+            pHead.appendChild(label);
+            pHead.appendChild(closeBtn);
+
+            var isEditing = !c.text || editingCommentId === c.id;
+            if (isEditing) {
+              var ta = document.createElement('textarea');
+              ta.className = 'comment-textarea';
+              ta.placeholder = 'Tulis catatan revisi atau feedback...';
+              ta.value = c.text || '';
+              var saveComment = function () {
+                var trimmed = ta.value.trim();
+                if (!trimmed) return;
+                c.text = trimmed;
+                dot.title = c.text;
+                editingCommentId = null;
+                renderComments();
+                persistLayout(true);
+              };
+              ta.addEventListener('keydown', function (e) {
+                if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+                  e.preventDefault();
+                  saveComment();
+                }
+              });
+
+              var editActions = document.createElement('div');
+              editActions.className = 'comment-actions';
+              var saveBtn = document.createElement('button');
+              saveBtn.type = 'button';
+              saveBtn.className = 'group-btn';
+              saveBtn.textContent = 'Save';
+              saveBtn.addEventListener('click', saveComment);
+              editActions.appendChild(saveBtn);
+
+              if (c.text) {
+                var cancelBtn = document.createElement('button');
+                cancelBtn.type = 'button';
+                cancelBtn.className = 'group-btn';
+                cancelBtn.textContent = 'Cancel';
+                cancelBtn.addEventListener('click', function () {
+                  editingCommentId = null;
+                  renderComments();
+                });
+                editActions.appendChild(cancelBtn);
+              }
+
+              pop.appendChild(pHead);
+              pop.appendChild(ta);
+              pop.appendChild(editActions);
+              pin.appendChild(pop);
+              setTimeout(function () { ta.focus(); }, 0);
+            } else {
+              var bodyP = document.createElement('p');
+              bodyP.className = 'comment-body';
+              bodyP.textContent = c.text;
+
+              var pActions = document.createElement('div');
+              pActions.className = 'comment-actions';
+              var leftActs = document.createElement('div');
+              leftActs.className = 'group-actions';
+
+              var editBtn = document.createElement('button');
+              editBtn.type = 'button';
+              editBtn.className = 'group-btn';
+              editBtn.textContent = 'Edit';
+              editBtn.addEventListener('click', function () {
+                editingCommentId = c.id;
+                renderComments();
+              });
+
+              var resolveBtn = document.createElement('button');
+              resolveBtn.type = 'button';
+              resolveBtn.className = 'group-btn';
+              resolveBtn.textContent = c.resolved ? 'Reopen' : 'Resolve ✓';
+              resolveBtn.addEventListener('click', function () {
+                c.resolved = !c.resolved;
+                renderComments();
+                persistLayout(true);
+              });
+
+              var delBtn = document.createElement('button');
+              delBtn.type = 'button';
+              delBtn.className = 'group-btn';
+              delBtn.textContent = 'Delete';
+              delBtn.addEventListener('click', function () {
+                comments = comments.filter(function (item) { return item.id !== c.id; });
+                if (openCommentId === c.id) openCommentId = null;
+                renderComments();
+                persistLayout(true);
+              });
+
+              leftActs.appendChild(editBtn);
+              leftActs.appendChild(resolveBtn);
+              pActions.appendChild(leftActs);
+              pActions.appendChild(delBtn);
+              pop.appendChild(pHead);
+              pop.appendChild(bodyP);
+              pop.appendChild(pActions);
+              pin.appendChild(pop);
+            }
+          }
+
+          canvasBoard.appendChild(pin);
+        });
+      }
+
+      var canvasBuilt = false;
+      function renderCanvas() {
+        renderGroups();
+        renderComments();
+        if (!canvasBuilt) {
+          canvasBuilt = true;
+          screens.forEach(function (s) {
+            var board = document.createElement('div');
+            board.className = 'artboard';
+            board.setAttribute('data-file', s.file);
+
+            var head = document.createElement('div');
+            head.className = 'artboard-head';
+            head.title = 'Geser untuk memindahkan screen';
+            var title = document.createElement('span');
+            title.className = 'artboard-title';
+            title.textContent = s.title;
+            var meta = document.createElement('span');
+            meta.className = 'artboard-meta';
+            meta.textContent = 'v' + (s.version || 1);
+            head.appendChild(title);
+            head.appendChild(meta);
+
+            head.addEventListener('pointerdown', function (e) {
+              if (isCommentMode) return;
+              e.stopPropagation();
+              selectedCanvasItem = { type: 'screen', id: s.file };
+              updateCanvasSelection();
+              var startX = e.clientX;
+              var startY = e.clientY;
+              var orig = positions[s.file];
+              var screenComments = captureChildComments(orig.x, orig.y - 36, orig.x + 360, orig.y + 230);
+              head.setPointerCapture(e.pointerId);
+              function onMove(ev) {
+                var dx = (ev.clientX - startX) / canvasZoom;
+                var dy = (ev.clientY - startY) / canvasZoom;
+                positions[s.file] = {
+                  x: orig.x + dx,
+                  y: orig.y + dy,
+                };
+                board.style.left = positions[s.file].x + 'px';
+                board.style.top = positions[s.file].y + 'px';
+                moveChildComments(screenComments, dx, dy);
+              }
+              function onUp(ev) {
+                head.releasePointerCapture(ev.pointerId);
+                head.removeEventListener('pointermove', onMove);
+                head.removeEventListener('pointerup', onUp);
+                persistLayout(false);
+              }
+              head.addEventListener('pointermove', onMove);
+              head.addEventListener('pointerup', onUp);
+            });
+
+            var box = document.createElement('div');
+            box.setAttribute('role', 'button');
+            box.setAttribute('tabindex', '0');
+            box.setAttribute('aria-label', 'Play ' + s.title);
+            box.className = 'artboard-box' + (s.file === currentFile ? ' is-active' : '');
+            box.setAttribute('data-file', s.file);
+            var ifr = document.createElement('iframe');
+            ifr.setAttribute('sandbox', 'allow-scripts');
+            ifr.setAttribute('tabindex', '-1');
+            ifr.setAttribute('scrolling', 'no');
+            ifr.title = s.title;
+            var playBadge = document.createElement('button');
+            playBadge.type = 'button';
+            playBadge.className = 'artboard-play';
+            playBadge.textContent = 'Play';
+            playBadge.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+            playBadge.addEventListener('click', function (e) {
+              e.stopPropagation();
+              selectScreen(s.file);
+              setMode('play');
+            });
+            box.appendChild(ifr);
+            box.appendChild(playBadge);
+
+            box.addEventListener('pointerdown', function (e) {
+              if (isCommentMode) return;
+              e.stopPropagation();
+              selectedCanvasItem = { type: 'screen', id: s.file };
+              updateCanvasSelection();
+              var startX = e.clientX;
+              var startY = e.clientY;
+              var orig = positions[s.file];
+              var screenComments = captureChildComments(orig.x, orig.y - 36, orig.x + 360, orig.y + 230);
+              var moved = false;
+              box.setPointerCapture(e.pointerId);
+              function onMove(ev) {
+                var dx = ev.clientX - startX;
+                var dy = ev.clientY - startY;
+                if (Math.abs(dx) > 5 || Math.abs(dy) > 5) moved = true;
+                if (!moved) return;
+                var zdx = dx / canvasZoom;
+                var zdy = dy / canvasZoom;
+                positions[s.file] = {
+                  x: Math.round(orig.x + zdx),
+                  y: Math.round(orig.y + zdy),
+                };
+                board.style.left = positions[s.file].x + 'px';
+                board.style.top = positions[s.file].y + 'px';
+                moveChildComments(screenComments, zdx, zdy);
+              }
+              function onUp(ev) {
+                box.releasePointerCapture(ev.pointerId);
+                box.removeEventListener('pointermove', onMove);
+                box.removeEventListener('pointerup', onUp);
+                if (moved) persistLayout(false);
+              }
+              box.addEventListener('pointermove', onMove);
+              box.addEventListener('pointerup', onUp);
+            });
+            box.addEventListener('dblclick', function (e) {
+              e.stopPropagation();
+              selectScreen(s.file);
+              setMode('play');
+            });
+            box.addEventListener('keydown', function (e) {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                selectScreen(s.file);
+                setMode('play');
+              }
+            });
+
+            board.appendChild(head);
+            board.appendChild(box);
+            canvasBoard.appendChild(board);
+
+            fetchScreenContent(s.file).then(function (html) {
+              ifr.srcdoc = html;
+            });
+          });
+        }
+
+        Array.prototype.slice.call(canvasBoard.querySelectorAll('.artboard')).forEach(function (board) {
+          var file = board.getAttribute('data-file');
+          var pos = positions[file] || { x: 0, y: 0 };
+          board.style.left = pos.x + 'px';
+          board.style.top = pos.y + 'px';
+          var box = board.querySelector('.artboard-box');
+          box.classList.toggle('is-active', file === currentFile);
+        });
+        applyBoardTransform();
+      }
+
+      canvasStage.addEventListener('pointerdown', function (e) {
+        if (isCommentMode) {
+          if (e.target.closest && e.target.closest('.comment-pin')) return;
+          e.stopPropagation();
+          var rect = canvasStage.getBoundingClientRect();
+          var cx = Math.round((e.clientX - rect.left - pan.x) / canvasZoom);
+          var cy = Math.round((e.clientY - rect.top - pan.y) / canvasZoom);
+          var newComment = {
+            id: 'cmt-' + Date.now(),
+            x: cx,
+            y: cy,
+            text: '',
+            resolved: false,
+            createdAt: new Date().toISOString()
+          };
+          comments.push(newComment);
+          openCommentId = newComment.id;
+          setCommentMode(false);
+          renderComments();
+          persistLayout(true);
+          return;
+        }
+        if (e.target !== canvasStage && e.target !== canvasBoard) return;
+        selectedCanvasItem = null;
+        openCommentId = null;
+        updateCanvasSelection();
+        renderComments();
+        var startX = e.clientX;
+        var startY = e.clientY;
+        var origPan = { x: pan.x, y: pan.y };
+        canvasStage.classList.add('is-panning');
+        canvasStage.setPointerCapture(e.pointerId);
+        function onMove(ev) {
+          pan = { x: origPan.x + (ev.clientX - startX), y: origPan.y + (ev.clientY - startY) };
+          applyBoardTransform();
+        }
+        function onUp(ev) {
+          canvasStage.classList.remove('is-panning');
+          canvasStage.releasePointerCapture(ev.pointerId);
+          canvasStage.removeEventListener('pointermove', onMove);
+          canvasStage.removeEventListener('pointerup', onUp);
+          persistLayout(false);
+        }
+        canvasStage.addEventListener('pointermove', onMove);
+        canvasStage.addEventListener('pointerup', onUp);
+      });
+
+      canvasStage.addEventListener('wheel', function (e) {
+        if (currentMode !== 'canvas') return;
+        e.preventDefault();
+        if (e.ctrlKey || e.metaKey) {
+          if (e.deltaY === 0) return;
+          var rect = canvasStage.getBoundingClientRect();
+          var factor = Math.exp(-e.deltaY * 0.01);
+          zoomAt(canvasZoom * factor, e.clientX - rect.left, e.clientY - rect.top);
+        } else {
+          pan = { x: pan.x - e.deltaX, y: pan.y - e.deltaY };
+          applyBoardTransform();
+          persistLayout(false);
+        }
+      }, { passive: false });
+
+      function zoomAt(targetZoom, anchorX, anchorY) {
+        var prevZoom = canvasZoom;
+        var nextZoom = Math.min(2.5, Math.max(0.25, Number(targetZoom.toFixed(3))));
+        if (nextZoom === prevZoom) return;
+        var cx = typeof anchorX === 'number' ? anchorX : canvasStage.clientWidth / 2;
+        var cy = typeof anchorY === 'number' ? anchorY : canvasStage.clientHeight / 2;
+        pan = {
+          x: cx - ((cx - pan.x) / prevZoom) * nextZoom,
+          y: cy - ((cy - pan.y) / prevZoom) * nextZoom,
+        };
+        canvasZoom = nextZoom;
+        applyBoardTransform();
+        persistLayout(false);
+      }
+
+      function setMode(mode) {
+        currentMode = mode;
+        modeButtons.forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-mode') === mode)); });
+        var isCanvas = mode === 'canvas';
+        playStage.classList.toggle('hidden', isCanvas);
+        playScreenControls.classList.toggle('hidden', isCanvas);
+        playViewportControls.classList.toggle('hidden', isCanvas);
+        canvasStage.classList.toggle('hidden', !isCanvas);
+        canvasZoomControls.classList.toggle('hidden', !isCanvas);
+        if (isCanvas) {
+          renderCanvas();
+        } else {
+          layoutPlay();
+        }
+      }
+
+      modeButtons.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          setMode(btn.getAttribute('data-mode') || 'play');
+        });
+      });
+
+      vpButtons.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          currentVp = btn.getAttribute('data-vp') || 'full';
+          vpButtons.forEach(function (b) { b.setAttribute('aria-pressed', String(b === btn)); });
+          layoutPlay();
+        });
+      });
+
+      screens.forEach(function (s, i) {
+        positions[s.file] = { x: (i % 3) * 400, y: Math.floor(i / 3) * 290 };
+      });
+
+      document.getElementById('prevBtn').addEventListener('click', function () {
+        var idx = screens.findIndex(function (s) { return s.file === currentFile; });
+        var nextIdx = (idx - 1 + screens.length) % screens.length;
+        selectScreen(screens[nextIdx].file);
+      });
+
+      document.getElementById('nextBtn').addEventListener('click', function () {
+        var idx = screens.findIndex(function (s) { return s.file === currentFile; });
+        var nextIdx = (idx + 1) % screens.length;
+        selectScreen(screens[nextIdx].file);
+      });
+
+      document.getElementById('canvasZoomOut').addEventListener('click', function () {
+        zoomAt(canvasZoom / 1.15);
+      });
+      document.getElementById('canvasZoomReset').addEventListener('click', function () {
+        zoomAt(1);
+      });
+      document.getElementById('canvasZoomIn').addEventListener('click', function () {
+        zoomAt(canvasZoom * 1.15);
+      });
+      document.addEventListener('keydown', function (e) {
+        if (currentMode !== 'canvas') return;
+        var tag = (e.target && e.target.tagName) || '';
+        if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+        if (e.key === '=' || e.key === '+') { e.preventDefault(); zoomAt(canvasZoom * 1.15); }
+        else if (e.key === '-') { e.preventDefault(); zoomAt(canvasZoom / 1.15); }
+        else if (e.key === '0') { e.preventDefault(); zoomAt(1); }
+      });
+      var commentModeBtn = document.getElementById('commentModeBtn');
+      function setCommentMode(active) {
+        isCommentMode = active;
+        commentModeBtn.setAttribute('aria-pressed', String(active));
+        canvasStage.classList.toggle('is-commenting', active);
+      }
+      commentModeBtn.addEventListener('click', function () {
+        setCommentMode(!isCommentMode);
+      });
+
+      document.getElementById('addGroupBtn').addEventListener('click', function () {
+        var newGroup = {
+          id: 'grp-' + Date.now(),
+          title: 'Flow Group ' + (groups.length + 1),
+          x: Math.round((80 - pan.x) / canvasZoom),
+          y: Math.round((60 - pan.y) / canvasZoom),
+          width: 440,
+          height: 320,
+          color: GROUP_COLORS[groups.length % GROUP_COLORS.length]
+        };
+        groups.push(newGroup);
+        renderGroups();
+        persistLayout(true);
+      });
+      function fitBoardView() {
+        var minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+        screens.forEach(function (s) {
+          var p = positions[s.file];
+          if (!p) return;
+          minX = Math.min(minX, p.x);
+          minY = Math.min(minY, p.y - 32);
+          maxX = Math.max(maxX, p.x + 360);
+          maxY = Math.max(maxY, p.y + 235);
+        });
+        groups.forEach(function (g) {
+          minX = Math.min(minX, g.x);
+          minY = Math.min(minY, g.y);
+          maxX = Math.max(maxX, g.x + g.width);
+          maxY = Math.max(maxY, g.y + g.height);
+        });
+        if (!isFinite(minX)) {
+          canvasZoom = 1;
+          pan = { x: 40, y: 40 };
+          applyBoardTransform();
+          persistLayout(false);
+          return;
+        }
+        var sw = Math.max(320, canvasStage.clientWidth);
+        var sh = Math.max(240, canvasStage.clientHeight);
+        var cw = Math.max(200, maxX - minX);
+        var ch = Math.max(160, maxY - minY);
+        var fitZoom = Math.min(1, Math.max(0.25, Math.min((sw - 80) / cw, (sh - 80) / ch)));
+        canvasZoom = Number(fitZoom.toFixed(3));
+        pan = {
+          x: Math.round((sw - cw * canvasZoom) / 2 - minX * canvasZoom),
+          y: Math.round((sh - ch * canvasZoom) / 2 - minY * canvasZoom),
+        };
+        applyBoardTransform();
+        persistLayout(false);
+      }
+
+      document.getElementById('canvasResetPos').addEventListener('click', fitBoardView);
+
+      document.getElementById('themeBtn').addEventListener('click', function () {
+        var root = document.documentElement;
+        root.setAttribute('data-theme', root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+      });
+
+      window.addEventListener('resize', function () {
+        if (currentMode === 'play') layoutPlay();
+      });
+
+      updateScreenMeta();
+      frame.srcdoc = contentCache[currentFile];
+      setMode(currentMode);
+    })();
+  </script>
+</body>
+</html>`;
+}
+
+      if (method === 'GET' && pathname === '/artifact-canvas') {
+        const layout = await readTrackerJson(artifactsCanvasFile, {
+          pan: { x: 40, y: 40 },
+          zoom: 1,
+          positions: {},
+          groups: [],
+          comments: [],
+        });
+        return sendJson(res, 200, layout);
+      }
+
+      if (method === 'PUT' && pathname === '/artifact-canvas') {
+        const body = await readBodyJson(req);
+        const nextLayout = {
+          pan: body.pan && typeof body.pan.x === 'number' ? body.pan : { x: 40, y: 40 },
+          zoom: typeof body.zoom === 'number' ? body.zoom : 1,
+          positions: body.positions && typeof body.positions === 'object' ? body.positions : {},
+          groups: Array.isArray(body.groups) ? body.groups : [],
+          comments: Array.isArray(body.comments) ? body.comments : [],
+          updatedAt: new Date().toISOString(),
+        };
+        await writeTrackerJson(artifactsCanvasFile, nextLayout);
+        return sendJson(res, 200, nextLayout);
+      }
+
       const artifactPreviewMatch = pathname.match(/^\/artifact-preview\/([^/]+)$/);
       if (method === 'GET' && artifactPreviewMatch) {
         const targetFile = resolveSafeArtifactPath(rootDir, artifactPreviewMatch[1]);
@@ -857,12 +2333,39 @@ export function createHarnessMiddleware(rootDir = DEFAULT_REPO_ROOT) {
         }
         try {
           const content = await fs.readFile(targetFile, 'utf8');
-          res.statusCode = 200;
-          res.setHeader(
-            'Content-Type',
-            ext === '.svg' ? 'image/svg+xml; charset=utf-8' : 'text/html; charset=utf-8',
+          const reqUrl = new URL(req.url || '/', 'http://localhost');
+          if (reqUrl.searchParams.get('raw') === '1') {
+            res.statusCode = 200;
+            res.setHeader(
+              'Content-Type',
+              ext === '.svg' ? 'image/svg+xml; charset=utf-8' : 'text/html; charset=utf-8',
+            );
+            return res.end(content);
+          }
+          const [manifestData, canvasLayout] = await Promise.all([
+            readTrackerJson(artifactsManifestFile, { artifacts: [] }),
+            readTrackerJson(artifactsCanvasFile, { pan: { x: 40, y: 40 }, zoom: 1, positions: {}, groups: [] }),
+          ]);
+          const screens = (Array.isArray(manifestData.artifacts) ? manifestData.artifacts : [])
+            .filter((item) => item && (item.type === 'html' || item.type === 'svg'))
+            .map((item) => ({
+              id: item.id,
+              title: item.title,
+              file: item.file,
+              status: item.status || 'draft',
+              version: item.version || 1,
+            }));
+          const viewerHtml = buildPreviewViewerHtml(
+            path.basename(targetFile),
+            content,
+            reqUrl.searchParams.get('theme'),
+            screens,
+            reqUrl.searchParams.get('mode'),
+            canvasLayout,
           );
-          return res.end(content);
+          res.statusCode = 200;
+          res.setHeader('Content-Type', 'text/html; charset=utf-8');
+          return res.end(viewerHtml);
         } catch {
           return sendJson(res, 404, { error: 'File artifact tidak ditemukan.' });
         }
