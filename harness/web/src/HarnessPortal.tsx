@@ -332,7 +332,7 @@ export default function HarnessPortal() {
   };
 
   return (
-    <div className="min-h-screen overflow-x-clip bg-background text-foreground">
+    <div className="flex min-h-screen flex-col overflow-x-clip bg-background text-foreground">
       {/* Top Workspace Header */}
       <header className="sticky top-0 z-30 border-b border-separator bg-surface/95 backdrop-blur-sm">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:flex-nowrap">
@@ -473,7 +473,7 @@ export default function HarnessPortal() {
         </div>
       </header>
 
-      <main className="min-w-0">
+      <main className="min-w-0 flex-1">
         <PortalErrorBoundary>
           {authStatus === 'checking' ? (
             <div
