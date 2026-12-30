@@ -79,6 +79,8 @@ Setiap AI agent wajib mengikuti siklus ini:
 
 ## Quick Commands (Root Runner Tanpa `node_modules`)
 
+- `npm run orient` : Snapshot awal sesi (status Git, draft brief/design, tiket aktif, dan verify terakhir)
+- `npm run done:check` : Gate Evaluator lengkap (`check:hygiene` + `check:layers` + `docs:check` + `verify:e2e`)
 - `npm run dev` : Menjalankan aplikasi web utama (`main/web`)
 - `npm run harness` : Menjalankan Web Harness Portal (`harness/web` di `http://localhost:4100`)
 - `npm run typecheck` : Validasi tipe TypeScript `main/web`

@@ -20,6 +20,8 @@
     "harness:typecheck": "npm --prefix harness/web run typecheck",
     "verify": "node harness/scripts/verify-harness.mjs",
     "verify:e2e": "node harness/scripts/verify-harness.mjs --e2e",
+    "orient": "node harness/scripts/orient.mjs",
+    "done:check": "npm run check:hygiene && npm run check:layers && npm run docs:check && npm run verify:e2e",
     "check:hygiene": "node harness/scripts/check-ai-hygiene.mjs",
     "check:layers": "node harness/scripts/check-react-layers.mjs",
     "docs:check": "node harness/scripts/check-doc-links.mjs && node harness/scripts/check-agent-context.mjs",

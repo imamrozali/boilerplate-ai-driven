@@ -35,16 +35,18 @@ Setiap kali agent membangun atau memodifikasi antarmuka pengguna:
    - **Preferensi Sensorik**: Hormati `@media (prefers-reduced-motion: reduce)` agar pengguna dengan sensitivitas gerak tidak terganggu animasi.
    - **Target Sentuh & Responsivitas**: Ukuran target sentuh minimum di mobile adalah `44px x 44px`, tanpa horizontal overflow di layar kecil (`375px`).
 
-## 4. Kejelasan Kode & Humanized Copywriting
+## 4. Kejelasan Kode & Wording Anti-Bingung
 
-1. **Kejelasan Kode**:
-   - Fungsi dan komponen berukuran ringkas dengan satu tanggung jawab jelas; hindari nesting dalam dengan *early return*.
-   - Gunakan penamaan yang ekspresif sesuai domain bisnis, bukan singkatan samar.
-   - Jalankan linter/formatter (`npm run lint` / Biome) sebelum verifikasi akhir; aturan `a11y` pada linter tidak boleh dinonaktifkan tanpa alasan terdokumentasi.
-2. **Humanized UX & Copywriting**:
-   - Tulis teks UI dalam bahasa manusia yang hangat, ringkas, dan langsung pada tindakan.
-   - **Pesan Error yang Membantu**: Jelaskan *apa yang terjadi* dan *bagaimana memperbaikinya* tanpa menyalahkan pengguna (hindari *"Invalid input"* atau kode error mentah; gunakan misalnya *"Format email belum sesuai, contoh: nama@domain.com"*).
-   - **Empty State yang Memandu**: Jelaskan mengapa daftar masih kosong dan berikan satu tombol aksi jelas untuk memulai.
+1. **Kejelasan & Kerapian Kode (Berlaku di Semua Bahasa)**:
+   - **Satu Tanggung Jawab & Dangkal**: Fungsi dan komponen berukuran ringkas; hindari nesting dalam dengan *early return* / guard clause.
+   - **Tanpa Duplikasi**: Jika dua blok logika mirip, ekstrak menjadi satu helper terparameterisasi atau lookup table/mapping daripada menyalin atau membuat cabang `if/else` panjang.
+   - **Penamaan Ekspresif**: Gunakan nama sesuai domain bisnis (`calculateInvoiceTotal`, `validateSessionToken`), hindari singkatan samar (`calc`, `proc`, `tmp`, `data2`).
+   - **Linter & Formatter**: Jalankan formatter/linter bahasa target (`npm run lint`, `gofmt`, `ruff`, dll.) sebelum verifikasi akhir; aturan `a11y` atau lint tidak boleh dimatikan tanpa alasan terdokumentasi.
+2. **Wording UI & Dokumentasi (Jelas, Manusiawi, Tidak Membingungkan)**:
+   - Tulis label tombol, judul, dan pesan dalam bahasa manusia yang langsung pada aksi (*"Simpan Perubahan"*, *"Buat Tugas Baru"*, bukan *"Submit"* atau *"Proses"*).
+   - **Dilarang Pesan Vague**: Hindari *"Something went wrong"*, *"Invalid input"*, *"Error 500"*, atau *"Click here"*.
+   - **Pesan Error yang Membantu**: Selalu sebutkan *apa yang terjadi* + *cara memperbaikinya* tanpa menyalahkan pengguna (contoh: *"Format email belum sesuai, gunakan format nama@domain.com"*).
+   - **Empty State yang Memandu**: Jelaskan alasan daftar kosong dan beri 1 tombol aksi utama untuk memulai.
 
 ## 5. Aturan Penambahan Library (Study First)
 
@@ -67,3 +69,13 @@ Sebelum menambahkan package/library baru di `main/web/`, `main/backend/`, atau `
    - **Angka & Mata Uang**: Gunakan kode mata uang **ISO 4217** (`IDR`, `USD`) dan simpan nominal sebagai integer satuan terkecil atau string desimal presisi (hindari aritmetika *floating-point* untuk uang), lalu format dengan `Intl.NumberFormat`.
    - **Bahasa & Encoding**: Gunakan **UTF-8** di seluruh layer dan tag bahasa standar **BCP 47** (`id`, `en-US`) pada `<html lang="...">`.
    - **Privasi Data**: Terapkan prinsip *data minimization* (hanya kumpulkan data yang diperlukan) dan jangan pernah mencatat PII/kredensial ke log aplikasi.
+
+## 7. Standar Coding Lintas Bahasa (`main/*`)
+
+Aturan ini wajib dipatuhi oleh semua AI agent saat menulis kode di bahasa apa pun di dalam `main/*`:
+
+- **Kontrak & Error Eksplisit**: Validasi input di batas sistem (API handler, CLI, queue consumer). Jangan pernah menelan error diam-diam (`catch {}` kosong atau `except: pass`).
+- **Node.js / TypeScript Backend**: Aktifkan `strict` mode, validasi payload dengan skema eksplisit (mis. Zod/Valibot), gunakan structured logging tanpa PII/token, dan query database terparameterisasi.
+- **Go**: Ikuti `gofmt` dan konvensi idiomatik Go; kembalikan `(T, error)` dan bungkus error dengan konteks (`fmt.Errorf("...: %w", err)`), cek via `errors.Is`/`errors.As`, kirim `context.Context` sebagai parameter pertama, serta hindari `init()` dan global state yang bisa diubah.
+- **Python**: Gunakan type hints pada semua fungsi publik dan model boundary (Pydantic/dataclasses), format/lint dengan `ruff`, tangkap exception spesifik (dilarang bare `except:`), dan tutup resource dengan `with` context manager.
+- **Rust / Bahasa Sistem Lain**: Tangani `Result`/`Option` secara eksplisit (hindari `.unwrap()` di path produksi), jaga modul kecil per domain, dan dokumentasikan fungsi publik dengan docstring ringkas.

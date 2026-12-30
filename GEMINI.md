@@ -11,7 +11,7 @@ Adapter Gemini CLI / Antigravity. Sumber kebenaran tetap [`AGENTS.md`](./AGENTS.
 
 ## Aturan Minimum
 
-1. Jika `harness/specs/000-product-brief.md` atau `harness/DESIGN.md` masih `DRAFT`, ajak user berdiskusi singkat sebelum membangun fitur.
+1. Jalankan `npm run orient` di awal sesi. Jika `harness/specs/000-product-brief.md` atau `harness/DESIGN.md` masih `DRAFT`, ajak user berdiskusi singkat sebelum membangun fitur.
 2. Jangan menulis kode untuk tiket tanpa Definition of Ready (`ready`).
 3. Jangan memasang `dependencies` di `package.json` root atau mengimpor `harness/*` dari `main/*`.
 4. Jangan menaruh secret/PII di repositori atau `localStorage`, dan jangan mengklaim hasil tes tanpa bukti nyata setelah edit terakhir.

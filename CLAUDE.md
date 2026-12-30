@@ -2,7 +2,7 @@
 
 Before doing any work in this repository, **read [`AGENTS.md`](./AGENTS.md) first** and follow its **First-Run Onboarding** and **Agent Operating Loop**:
 
-1. Orient via `harness/plans/ACTIVE.md`, `harness/architecture.md`, and `harness/tracker/issues.json`. If `000-product-brief.md` is still `DRAFT`, interactively interview the user (product, design, DB/DevOps) before building features.
+1. Run `npm run orient` first, then check `harness/plans/ACTIVE.md`, `harness/architecture.md`, and `harness/tracker/issues.json`. If `000-product-brief.md` is still `DRAFT`, interactively interview the user (product, design, DB/DevOps) before building features.
 2. Groom tickets using `harness/grooming.md` (Definition of Ready) before moving to `in_progress`.
 3. Follow `harness/conventions.md` (WCAG AA+ disability support, code clarity, humanized copywriting, study-first library vetting, safe persistence & international standards ISO 8601/4217/BCP 47), `harness/security.md` (Grade A+ security headers, FE/BE code security), plus `harness/business-analysis.md`, `harness/database.md`, and `harness/devops.md`.
 4. Never install `dependencies` in root `package.json` or import `harness/*` from `main/*`.

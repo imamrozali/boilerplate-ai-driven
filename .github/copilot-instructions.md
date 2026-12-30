@@ -2,7 +2,7 @@
 
 Before making any changes, read `AGENTS.md` at the repository root and follow its **Agent Operating Loop**:
 
-- Check `harness/plans/ACTIVE.md` and `harness/tracker/issues.json` first. If `000-product-brief.md` is still `DRAFT`, interactively guide the user through product, design, and DB/DevOps discovery before building features.
+- Run `npm run orient` first and check `harness/plans/ACTIVE.md` and `harness/tracker/issues.json`. If `000-product-brief.md` is still `DRAFT`, interactively guide the user through product, design, and DB/DevOps discovery before building features.
 - Follow `harness/business-analysis.md`, `harness/database.md`, and `harness/devops.md` alongside `harness/conventions.md` and `harness/security.md`.
 - Ensure tickets pass `harness/grooming.md` (Definition of Ready) before implementation.
 - Enforce `harness/conventions.md` (WCAG AA+ accessibility, code clarity, humanized UX copy, study-first library vetting, safe persistence & ISO 8601/4217/BCP 47 standards) and `harness/security.md` (Grade A+ security headers, input validation, anti-XSS/SQLi).
