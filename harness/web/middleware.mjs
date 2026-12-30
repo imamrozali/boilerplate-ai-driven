@@ -1981,8 +1981,8 @@ function buildPreviewViewerHtml(fileName, content, theme, screens, initialMode, 
                 var dx = (ev.clientX - startX) / canvasZoom;
                 var dy = (ev.clientY - startY) / canvasZoom;
                 positions[s.file] = {
-                  x: orig.x + dx,
-                  y: orig.y + dy,
+                  x: Math.round(orig.x + dx),
+                  y: Math.round(orig.y + dy),
                 };
                 board.style.left = positions[s.file].x + 'px';
                 board.style.top = positions[s.file].y + 'px';
@@ -2179,6 +2179,20 @@ function buildPreviewViewerHtml(fileName, content, theme, screens, initialMode, 
         canvasZoomControls.classList.toggle('hidden', !isCanvas);
         if (isCanvas) {
           renderCanvas();
+          fetch('/api/harness/artifact-canvas', { cache: 'no-store' })
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (fresh) {
+              if (!fresh || currentMode !== 'canvas') return;
+              if (typeof fresh.zoom === 'number') canvasZoom = fresh.zoom;
+              if (fresh.pan && typeof fresh.pan.x === 'number') pan = fresh.pan;
+              if (fresh.positions && typeof fresh.positions === 'object') {
+                Object.keys(fresh.positions).forEach(function (k) { positions[k] = fresh.positions[k]; });
+              }
+              if (Array.isArray(fresh.groups)) groups = fresh.groups;
+              if (Array.isArray(fresh.comments)) comments = fresh.comments;
+              renderCanvas();
+            })
+            .catch(function () {});
         } else {
           layoutPlay();
         }
@@ -2380,6 +2394,7 @@ function buildPreviewViewerHtml(fileName, content, theme, screens, initialMode, 
             canvasLayout,
           );
           res.statusCode = 200;
+          res.setHeader('Cache-Control', 'no-store');
           res.setHeader('Content-Type', 'text/html; charset=utf-8');
           return res.end(viewerHtml);
         } catch {
