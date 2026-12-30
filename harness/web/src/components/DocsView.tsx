@@ -232,7 +232,7 @@ export function DocsView({
       <div className="flex min-w-0 items-center justify-between gap-3 lg:hidden">
         <Drawer.Root state={mobileDrawer}>
             <Drawer.Trigger className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-lg border border-separator bg-surface px-3.5 py-2 text-sm font-medium text-foreground shadow-xs hover:bg-surface-secondary">
-              Pilih Docs ({docs.length})
+              Pilih Docs · {docs.length}
             </Drawer.Trigger>
             <Drawer.Backdrop>
               <Drawer.Content placement="left">

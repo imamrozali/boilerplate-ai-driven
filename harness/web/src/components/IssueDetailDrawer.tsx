@@ -366,8 +366,11 @@ export function IssueDetailDrawer({
 
                       {/* Discussion Thread */}
                       <div className="space-y-3 border-t border-separator pt-4">
-                        <p className="text-xs font-semibold tracking-wide text-muted uppercase">
-                          Diskusi ({issue.discussions.length})
+                        <p className="flex items-center gap-2 text-xs font-semibold tracking-wide text-muted uppercase">
+                          <span>Diskusi</span>
+                          <span className="rounded-full bg-default px-1.5 py-0.5 font-mono text-[11px] leading-none text-muted tabular-nums">
+                            {issue.discussions.length}
+                          </span>
                         </p>
 
                         {issue.discussions.length === 0 ? (

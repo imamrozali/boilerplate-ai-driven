@@ -68,32 +68,6 @@ export function JiraView({
     return map;
   }, [issues, testRuns]);
 
-  const typeCounts = useMemo(() => {
-    const counts: Record<IssueType, number> = {
-      task: 0,
-      spec: 0,
-      bug: 0,
-      decision: 0,
-    };
-    for (const issue of issues) {
-      counts[issue.type] = (counts[issue.type] ?? 0) + 1;
-    }
-    return counts;
-  }, [issues]);
-
-  const repoCounts = useMemo(() => {
-    const counts: Record<IssueRepo, number> = {
-      web: 0,
-      backend: 0,
-      harness: 0,
-    };
-    for (const issue of issues) {
-      const r: IssueRepo = issue.repo ?? 'web';
-      counts[r] = (counts[r] ?? 0) + 1;
-    }
-    return counts;
-  }, [issues]);
-
   const filteredIssues = useMemo(() => {
     const q = query.trim().toLowerCase();
     return issues.filter((issue) => {
@@ -197,17 +171,17 @@ export function JiraView({
               </Select.Trigger>
               <Select.Popover>
                 <ListBox>
-                  <ListBox.Item id="all" textValue={`Semua Tipe (${issues.length})`}>
-                    Semua Tipe ({issues.length})
+                  <ListBox.Item id="all" textValue="Semua Tipe">
+                    Semua Tipe
                     <ListBox.ItemIndicator />
                   </ListBox.Item>
                   {ISSUE_TYPES.map((type) => (
                     <ListBox.Item
                       key={type}
                       id={type}
-                      textValue={`${TYPE_META[type].label} (${typeCounts[type]})`}
+                      textValue={TYPE_META[type].label}
                     >
-                      {TYPE_META[type].label} ({typeCounts[type]})
+                      {TYPE_META[type].label}
                       <ListBox.ItemIndicator />
                     </ListBox.Item>
                   ))}
@@ -230,17 +204,17 @@ export function JiraView({
               </Select.Trigger>
               <Select.Popover>
                 <ListBox>
-                  <ListBox.Item id="all" textValue={`Semua Repo (${issues.length})`}>
-                    Semua Repo ({issues.length})
+                  <ListBox.Item id="all" textValue="Semua Repo">
+                    Semua Repo
                     <ListBox.ItemIndicator />
                   </ListBox.Item>
                   {ISSUE_REPOS.map((repo) => (
                     <ListBox.Item
                       key={repo}
                       id={repo}
-                      textValue={`${REPO_META[repo].label} (${repoCounts[repo]})`}
+                      textValue={REPO_META[repo].label}
                     >
-                      {REPO_META[repo].label} ({repoCounts[repo]})
+                      {REPO_META[repo].label}
                       <ListBox.ItemIndicator />
                     </ListBox.Item>
                   ))}

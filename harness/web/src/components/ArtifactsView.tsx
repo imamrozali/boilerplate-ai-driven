@@ -454,8 +454,8 @@ export function ArtifactsView({
               </Select.Trigger>
               <Select.Popover>
                 <ListBox>
-                  <ListBox.Item id="all" textValue={`Semua Tipe (${artifacts.length})`}>
-                    Semua Tipe ({artifacts.length})
+                  <ListBox.Item id="all" textValue="Semua Tipe">
+                    Semua Tipe
                     <ListBox.ItemIndicator />
                   </ListBox.Item>
                   {ARTIFACT_TYPES.map((t) => (
