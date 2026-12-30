@@ -1296,6 +1296,22 @@ function buildPreviewViewerHtml(fileName, content, theme, screens, initialMode, 
       color: var(--muted);
       pointer-events: none;
     }
+    .canvas-save-status {
+      position: absolute;
+      right: 14px;
+      bottom: 14px;
+      z-index: 15;
+      padding: 5px 10px;
+      border-radius: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      color: var(--muted);
+      opacity: 0.7;
+      pointer-events: none;
+      transition: opacity 200ms ease;
+    }
     @media (prefers-reduced-motion: reduce) {
       * { transition: none !important; }
     }
@@ -1343,7 +1359,6 @@ function buildPreviewViewerHtml(fileName, content, theme, screens, initialMode, 
         <button type="button" class="btn-secondary" id="addGroupBtn">+ Group</button>
         <button type="button" class="btn-secondary" id="commentModeBtn" aria-pressed="false">+ Comment</button>
         <button type="button" class="btn-secondary" id="canvasResetPos">Fit View</button>
-        <span class="meta" id="saveStatus">Saved</span>
       </div>
       <button type="button" class="btn-secondary" id="themeBtn">Theme</button>
       <a class="raw-link" id="rawLink" href="?raw=1">Raw</a>
@@ -1359,6 +1374,7 @@ function buildPreviewViewerHtml(fileName, content, theme, screens, initialMode, 
   <main class="canvas-stage ${startMode === 'play' ? 'hidden' : ''}" id="canvasStage">
     <div class="canvas-board" id="canvasBoard"></div>
     <div class="canvas-hint">Klik untuk select · Geser untuk pindah · Double-klik atau klik Play untuk Play · Ctrl/Cmd + Scroll untuk zoom</div>
+    <div class="canvas-save-status" id="saveStatus">Saved</div>
   </main>
 
   <script>
