@@ -1618,7 +1618,7 @@ function buildPreviewViewerHtml(fileName, content, theme, screens, initialMode, 
             saveStatus.style.opacity = '0.9';
             saveStatus.textContent = 'Saving...';
           }
-          fetch('/api/harness/artifact-canvas', {
+          fetch('/api/harness/artifact-canvas?file=' + encodeURIComponent(currentFile), {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -2363,7 +2363,7 @@ function buildPreviewViewerHtml(fileName, content, theme, screens, initialMode, 
         canvasZoomControls.classList.toggle('hidden', !isCanvas);
         if (isCanvas) {
           renderCanvas();
-          fetch('/api/harness/artifact-canvas', { cache: 'no-store' })
+          fetch('/api/harness/artifact-canvas?file=' + encodeURIComponent(currentFile), { cache: 'no-store' })
             .then(function (r) { return r.ok ? r.json() : null; })
             .then(function (fresh) {
               if (!fresh || currentMode !== 'canvas') return;
@@ -2703,19 +2703,33 @@ function buildPreviewViewerHtml(fileName, content, theme, screens, initialMode, 
 }
 
       if (method === 'GET' && pathname === '/artifact-canvas') {
-        const layout = await readTrackerJson(artifactsCanvasFile, {
+        const reqUrl = new URL(req.url || '/', 'http://localhost');
+        const boardFile = reqUrl.searchParams.get('file');
+        const rawLayout = await readTrackerJson(artifactsCanvasFile, {
           pan: { x: 40, y: 40 },
           zoom: 1,
           positions: {},
           groups: [],
           comments: [],
+          boards: {},
         });
-        return sendJson(res, 200, layout);
+        if (boardFile) {
+          const board =
+            rawLayout.boards && rawLayout.boards[boardFile]
+              ? rawLayout.boards[boardFile]
+              : rawLayout.positions && rawLayout.positions[boardFile]
+                ? rawLayout
+                : { pan: { x: 40, y: 40 }, zoom: 1, positions: {}, groups: [], comments: [] };
+          return sendJson(res, 200, board);
+        }
+        return sendJson(res, 200, rawLayout);
       }
 
       if (method === 'PUT' && pathname === '/artifact-canvas') {
+        const reqUrl = new URL(req.url || '/', 'http://localhost');
+        const boardFile = reqUrl.searchParams.get('file');
         const body = await readBodyJson(req);
-        const nextLayout = {
+        const boardPayload = {
           pan: body.pan && typeof body.pan.x === 'number' ? body.pan : { x: 40, y: 40 },
           zoom: typeof body.zoom === 'number' ? body.zoom : 1,
           positions: body.positions && typeof body.positions === 'object' ? body.positions : {},
@@ -2723,8 +2737,17 @@ function buildPreviewViewerHtml(fileName, content, theme, screens, initialMode, 
           comments: Array.isArray(body.comments) ? body.comments : [],
           updatedAt: new Date().toISOString(),
         };
-        await writeTrackerJson(artifactsCanvasFile, nextLayout);
-        return sendJson(res, 200, nextLayout);
+        if (boardFile) {
+          const existing = await readTrackerJson(artifactsCanvasFile, { boards: {} });
+          const nextBoards = {
+            ...(existing.boards && typeof existing.boards === 'object' ? existing.boards : {}),
+            [boardFile]: boardPayload,
+          };
+          await writeTrackerJson(artifactsCanvasFile, { ...existing, boards: nextBoards });
+          return sendJson(res, 200, boardPayload);
+        }
+        await writeTrackerJson(artifactsCanvasFile, boardPayload);
+        return sendJson(res, 200, boardPayload);
       }
 
       const artifactPreviewMatch = pathname.match(/^\/artifact-preview\/([^/]+)$/);
@@ -2752,8 +2775,15 @@ function buildPreviewViewerHtml(fileName, content, theme, screens, initialMode, 
             readTrackerJson(artifactsManifestFile, { artifacts: [] }),
             readTrackerJson(artifactsCanvasFile, { pan: { x: 40, y: 40 }, zoom: 1, positions: {}, groups: [] }),
           ]);
+          const currentFileName = path.basename(targetFile);
+          const showAll = reqUrl.searchParams.get('all') === '1';
           const screens = (Array.isArray(manifestData.artifacts) ? manifestData.artifacts : [])
-            .filter((item) => item && (item.type === 'html' || item.type === 'svg'))
+            .filter(
+              (item) =>
+                item &&
+                (item.type === 'html' || item.type === 'svg') &&
+                (showAll || item.file === currentFileName),
+            )
             .map((item) => ({
               id: item.id,
               title: item.title,
@@ -2761,13 +2791,19 @@ function buildPreviewViewerHtml(fileName, content, theme, screens, initialMode, 
               status: item.status || 'draft',
               version: item.version || 1,
             }));
+          const boardLayout =
+            canvasLayout.boards && canvasLayout.boards[currentFileName]
+              ? canvasLayout.boards[currentFileName]
+              : canvasLayout.positions && canvasLayout.positions[currentFileName]
+                ? canvasLayout
+                : { pan: { x: 40, y: 40 }, zoom: 1, positions: {}, groups: [], comments: [] };
           const viewerHtml = buildPreviewViewerHtml(
-            path.basename(targetFile),
+            currentFileName,
             content,
             reqUrl.searchParams.get('theme'),
             screens,
             reqUrl.searchParams.get('mode'),
-            canvasLayout,
+            boardLayout,
           );
           res.statusCode = 200;
           res.setHeader('Cache-Control', 'no-store');
