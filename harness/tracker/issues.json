@@ -1,5 +1,22 @@
 {
   "projectKey": "APP",
-  "nextNumber": 1,
-  "issues": []
+  "nextNumber": 2,
+  "issues": [
+    {
+      "id": "APP-1",
+      "title": "Test",
+      "description": "",
+      "type": "task",
+      "status": "backlog",
+      "priority": "medium",
+      "repo": "web",
+      "assignee": "AI Agent",
+      "docPath": null,
+      "labels": [],
+      "createdAt": "2026-12-30T03:26:42.056Z",
+      "updatedAt": "2026-12-30T03:26:42.056Z",
+      "discussions": [],
+      "linkedTestRunIds": []
+    }
+  ]
 }
