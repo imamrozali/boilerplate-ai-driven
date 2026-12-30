@@ -418,7 +418,10 @@ export function ArtifactsView({
           </div>
         </div>
 
-        <div className="flex flex-col gap-2.5 border-t border-separator/70 pt-3 sm:flex-row sm:items-center sm:justify-between">
+        <div
+          data-tour="artifacts-filter"
+          className="flex flex-col gap-2.5 border-t border-separator/70 pt-3 sm:flex-row sm:items-center sm:justify-between"
+        >
           <div className="flex flex-1 flex-wrap items-center gap-2.5">
             <div className="w-full sm:max-w-xs">
               <SearchField.Root
@@ -552,7 +555,7 @@ export function ArtifactsView({
         </EmptyState.Root>
       ) : viewLayout === 'canvas' ? (
         <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
-          {filteredArtifacts.map((item) => {
+          {filteredArtifacts.map((item, idx) => {
             const statusMeta = getArtifactStatusMeta(item.status);
             const createdIso = item.createdAt ?? item.updatedAt;
             const hasFramePreview = item.type === 'html' || item.type === 'svg';
@@ -579,6 +582,7 @@ export function ArtifactsView({
 
                 <button
                   type="button"
+                  data-tour={idx === 0 ? 'artifact-card-open' : undefined}
                   onClick={() => {
                     setSelectedId(item.id);
                     setViewLayout('single');

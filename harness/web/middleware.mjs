@@ -1033,6 +1033,13 @@ function buildPreviewViewerHtml(fileName, content, theme, screens, initialMode, 
       border-radius: var(--radius);
       min-height: 34px;
     }
+    .icon-btn {
+      width: 34px;
+      padding: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
     button:hover:not([aria-pressed="true"]), a.raw-link:hover {
       background: var(--border);
     }
@@ -1043,6 +1050,141 @@ function buildPreviewViewerHtml(fileName, content, theme, screens, initialMode, 
       font-variant-numeric: tabular-nums;
     }
     .hidden { display: none !important; }
+    .tour-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+    }
+    .tour-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.56);
+    }
+    .tour-ring {
+      position: fixed;
+      pointer-events: none;
+      border-radius: 10px;
+      border: 2px solid var(--accent);
+      box-shadow: 0 0 0 9999px rgba(2, 6, 23, 0.62);
+      transition: all 0.15s ease;
+    }
+    .tour-card {
+      position: fixed;
+      width: min(380px, calc(100vw - 24px));
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.28);
+      color: var(--text);
+      z-index: 92;
+      transition: all 0.15s ease;
+    }
+    .tour-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .tour-badge {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.14);
+      color: var(--accent);
+    }
+    .tour-title {
+      margin: 10px 0 0;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .tour-desc {
+      margin: 6px 0 0;
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: var(--muted);
+    }
+    .tour-footer {
+      margin-top: 14px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .tour-dots {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .tour-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--border);
+    }
+    .tour-dot.is-active {
+      width: 16px;
+      background: var(--accent);
+    }
+    .tour-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    button.tour-btn-primary {
+      background: var(--accent);
+      color: var(--accent-fg);
+      border: 1px solid var(--accent);
+      border-radius: var(--radius);
+      padding: 0 12px;
+      min-height: 30px;
+      font-weight: 600;
+    }
+    button.tour-btn-primary:hover {
+      background: var(--accent);
+      opacity: 0.9;
+    }
+    .tour-cursor {
+      position: fixed;
+      pointer-events: none;
+      z-index: 93;
+      transition: top 0.38s cubic-bezier(0.22, 1, 0.36, 1), left 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .tour-cursor svg {
+      display: block;
+      transition: transform 0.14s ease;
+      filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.35));
+    }
+    .tour-cursor.is-pressing svg {
+      transform: scale(0.76);
+    }
+    .tour-cursor-ripple {
+      position: absolute;
+      top: -9px;
+      left: -9px;
+      width: 22px;
+      height: 22px;
+      border-radius: 999px;
+      border: 2px solid var(--accent);
+      opacity: 0;
+      pointer-events: none;
+    }
+    .tour-cursor-ripple.is-active {
+      animation: tour-click-ripple 0.52s ease-out forwards;
+    }
+    @keyframes tour-click-ripple {
+      0% { transform: scale(0.35); opacity: 0.9; }
+      100% { transform: scale(1.9); opacity: 0; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .tour-ring, .tour-card, .tour-cursor { transition: none; }
+      .tour-cursor { display: none; }
+    }
 
     /* Play Stage */
     .stage { flex: 1; min-height: 0; padding: 16px; overflow: auto; display: flex; justify-content: center; align-items: flex-start; }
@@ -1320,6 +1462,7 @@ function buildPreviewViewerHtml(fileName, content, theme, screens, initialMode, 
 <body>
   <header class="toolbar">
     <div class="left-controls">
+      <a class="raw-link" href="/?tab=artifacts" title="Kembali ke Portal">← Portal</a>
       <div class="group" role="group" aria-label="Mode">
         <button type="button" data-mode="canvas" aria-pressed="${startMode === 'canvas'}">Canvas</button>
         <button type="button" data-mode="play" aria-pressed="${startMode === 'play'}">Play</button>
@@ -1360,8 +1503,13 @@ function buildPreviewViewerHtml(fileName, content, theme, screens, initialMode, 
         <button type="button" class="btn-secondary" id="commentModeBtn" aria-pressed="false">+ Comment</button>
         <button type="button" class="btn-secondary" id="canvasResetPos">Fit View</button>
       </div>
-      <button type="button" class="btn-secondary" id="themeBtn">Theme</button>
-      <a class="raw-link" id="rawLink" href="?raw=1">Raw</a>
+      <button type="button" class="btn-secondary" id="canvasTourBtn" title="Mulai tour Canvas & Play">Tour</button>
+      <button type="button" class="btn-secondary icon-btn" id="themeBtn" aria-label="Toggle theme" title="Toggle theme"></button>
+      <a class="raw-link icon-btn" id="rawLink" href="?raw=1" aria-label="Buka layar penuh (Raw)" title="Buka layar penuh (Raw)">
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+          <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </a>
     </div>
   </header>
 
@@ -1376,6 +1524,32 @@ function buildPreviewViewerHtml(fileName, content, theme, screens, initialMode, 
     <div class="canvas-hint">Klik untuk select · Geser untuk pindah · Double-klik atau klik Play untuk Play · Ctrl/Cmd + Scroll untuk zoom</div>
     <div class="canvas-save-status" id="saveStatus">Saved</div>
   </main>
+
+  <div id="canvasTourOverlay" class="tour-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="canvasTourTitle" aria-describedby="canvasTourDesc">
+    <div id="canvasTourBackdrop" class="tour-backdrop"></div>
+    <div id="canvasTourRing" class="tour-ring hidden" aria-hidden="true"></div>
+    <div id="canvasTourCursor" class="tour-cursor hidden" aria-hidden="true">
+      <span id="canvasTourRipple" class="tour-cursor-ripple"></span>
+      <svg viewBox="0 0 24 24" width="22" height="22">
+        <path d="M5 3.5L18.5 11.5L12.2 13.4L9.2 19.5L5 3.5Z" fill="#0f172a" stroke="#ffffff" stroke-width="1.6" stroke-linejoin="round"/>
+      </svg>
+    </div>
+    <div id="canvasTourCard" class="tour-card">
+      <div class="tour-card-top">
+        <span id="canvasTourBadge" class="tour-badge">Langkah 1 / 5</span>
+        <button type="button" id="canvasTourSkip" class="btn-secondary" style="min-height:26px;padding:0 8px;font-size:11px;">Lewati</button>
+      </div>
+      <h2 id="canvasTourTitle" class="tour-title"></h2>
+      <p id="canvasTourDesc" class="tour-desc"></p>
+      <div class="tour-footer">
+        <div id="canvasTourDots" class="tour-dots" aria-hidden="true"></div>
+        <div class="tour-actions">
+          <button type="button" id="canvasTourPrev" class="btn-secondary" style="min-height:30px;padding:0 10px;">Kembali</button>
+          <button type="button" id="canvasTourNext" class="tour-btn-primary">Lanjut</button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <script>
     (function () {
@@ -2308,9 +2482,21 @@ function buildPreviewViewerHtml(fileName, content, theme, screens, initialMode, 
 
       document.getElementById('canvasResetPos').addEventListener('click', fitBoardView);
 
-      document.getElementById('themeBtn').addEventListener('click', function () {
+      var themeBtn = document.getElementById('themeBtn');
+      var SUN_SVG = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      var MOON_SVG = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      function syncThemeBtn() {
+        var isDarkMode = document.documentElement.getAttribute('data-theme') === 'dark';
+        themeBtn.innerHTML = isDarkMode ? SUN_SVG : MOON_SVG;
+        var label = isDarkMode ? 'Gunakan mode terang' : 'Gunakan mode gelap';
+        themeBtn.setAttribute('aria-label', label);
+        themeBtn.setAttribute('title', label);
+      }
+      syncThemeBtn();
+      themeBtn.addEventListener('click', function () {
         var root = document.documentElement;
         root.setAttribute('data-theme', root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+        syncThemeBtn();
       });
 
       window.addEventListener('resize', function () {
@@ -2320,6 +2506,186 @@ function buildPreviewViewerHtml(fileName, content, theme, screens, initialMode, 
       updateScreenMeta();
       frame.srcdoc = contentCache[currentFile];
       setMode(currentMode);
+
+      var TOUR_STORAGE_KEY = 'harness-canvas-tour-seen-v1';
+      var tourSteps = [
+        {
+          target: '[aria-label="Mode"]',
+          title: 'Mode Canvas & Play',
+          desc: 'Gunakan Canvas untuk menata semua screen seperti papan Figma, atau pindah ke Play untuk mencoba interaksi tiap screen secara penuh.'
+        },
+        {
+          mode: 'canvas',
+          target: '#canvasZoomControls',
+          title: 'Zoom, Pan & Fit View',
+          desc: 'Geser area kosong untuk pan, gunakan Ctrl/Cmd + Scroll atau tombol -/+ untuk zoom, dan klik Fit View agar semua screen pas di layar.'
+        },
+        {
+          mode: 'canvas',
+          target: '#commentModeBtn',
+          title: 'Group & Komentar di Canvas',
+          desc: 'Klik + Group untuk mengelompokkan screen, drag screen/group untuk mengatur posisi, dan aktifkan + Comment untuk menempelkan catatan yang tersimpan otomatis.'
+        },
+        {
+          mode: 'play',
+          simulateViewports: true,
+          target: '#playViewportControls',
+          title: 'Uji Viewport di Mode Play',
+          desc: 'Pindah ukuran layar antara Full, Desktop 1440px, Tablet 768px, dan Mobile 390px, serta ganti screen lewat dropdown di kiri atas.'
+        },
+        {
+          mode: '${startMode}',
+          target: '#canvasTourBtn',
+          title: 'Tema, Raw & Putar Ulang Tour',
+          desc: 'Ganti tema Terang/Gelap lewat tombol ikon di kanan, buka file mentah via Raw, atau klik Tour kapan saja untuk mengulang panduan ini.'
+        }
+      ];
+      var tourOverlay = document.getElementById('canvasTourOverlay');
+      var tourBackdrop = document.getElementById('canvasTourBackdrop');
+      var tourRing = document.getElementById('canvasTourRing');
+      var tourCursor = document.getElementById('canvasTourCursor');
+      var tourRipple = document.getElementById('canvasTourRipple');
+      var tourCard = document.getElementById('canvasTourCard');
+      var tourClickTimer = null;
+      var tourReleaseTimer = null;
+      var tourDemoTimers = [];
+
+      function clearTourDemo() {
+        tourDemoTimers.forEach(function (id) { clearTimeout(id); });
+        tourDemoTimers = [];
+      }
+
+      function clickTargetWithCursor(selector) {
+        var el = document.querySelector(selector);
+        if (!el) return;
+        var rect = el.getBoundingClientRect();
+        if (rect.width <= 0 || rect.height <= 0) return;
+        tourCursor.classList.remove('hidden');
+        tourCursor.style.top = Math.round(rect.top + rect.height * 0.62) + 'px';
+        tourCursor.style.left = Math.round(rect.left + rect.width * 0.62) + 'px';
+        tourDemoTimers.push(setTimeout(function () {
+          tourCursor.classList.add('is-pressing');
+          tourRipple.classList.remove('is-active');
+          void tourRipple.offsetWidth;
+          tourRipple.classList.add('is-active');
+          el.click();
+        }, 320));
+        tourDemoTimers.push(setTimeout(function () {
+          tourCursor.classList.remove('is-pressing');
+        }, 500));
+      }
+      var tourBadge = document.getElementById('canvasTourBadge');
+      var tourTitle = document.getElementById('canvasTourTitle');
+      var tourDesc = document.getElementById('canvasTourDesc');
+      var tourDots = document.getElementById('canvasTourDots');
+      var tourPrev = document.getElementById('canvasTourPrev');
+      var tourNext = document.getElementById('canvasTourNext');
+      var tourSkip = document.getElementById('canvasTourSkip');
+      var tourIndex = 0;
+
+      function positionTour() {
+        if (tourOverlay.classList.contains('hidden')) return;
+        var step = tourSteps[tourIndex];
+        var el = step.target ? document.querySelector(step.target) : null;
+        var rect = el ? el.getBoundingClientRect() : null;
+        var vw = window.innerWidth;
+        var vh = window.innerHeight;
+        var cw = Math.min(380, vw - 24);
+        if (rect && rect.width > 0 && rect.height > 0) {
+          tourBackdrop.classList.add('hidden');
+          tourRing.classList.remove('hidden');
+          tourRing.style.top = Math.max(4, rect.top - 5) + 'px';
+          tourRing.style.left = Math.max(4, rect.left - 5) + 'px';
+          tourRing.style.width = (rect.width + 10) + 'px';
+          tourRing.style.height = (rect.height + 10) + 'px';
+          tourCursor.classList.remove('hidden');
+          tourCursor.style.top = Math.round(rect.top + rect.height * 0.62) + 'px';
+          tourCursor.style.left = Math.round(rect.left + rect.width * 0.62) + 'px';
+          clearTimeout(tourClickTimer);
+          clearTimeout(tourReleaseTimer);
+          tourClickTimer = setTimeout(function () {
+            tourCursor.classList.add('is-pressing');
+            tourRipple.classList.remove('is-active');
+            void tourRipple.offsetWidth;
+            tourRipple.classList.add('is-active');
+          }, 360);
+          tourReleaseTimer = setTimeout(function () {
+            tourCursor.classList.remove('is-pressing');
+          }, 540);
+          var top = Math.min(vh - 230, rect.bottom + 14);
+          var left = Math.min(Math.max(12, rect.left + rect.width / 2 - cw / 2), vw - cw - 12);
+          tourCard.style.top = Math.max(12, top) + 'px';
+          tourCard.style.left = left + 'px';
+        } else {
+          tourBackdrop.classList.remove('hidden');
+          tourRing.classList.add('hidden');
+          tourCursor.classList.add('hidden');
+          tourCard.style.top = Math.max(24, (vh - 220) / 2) + 'px';
+          tourCard.style.left = ((vw - cw) / 2) + 'px';
+        }
+      }
+
+      function renderTourStep() {
+        clearTourDemo();
+        var step = tourSteps[tourIndex];
+        if (step.mode && currentMode !== step.mode) {
+          setMode(step.mode);
+        }
+        tourBadge.textContent = 'Langkah ' + (tourIndex + 1) + ' / ' + tourSteps.length;
+        tourTitle.textContent = step.title;
+        tourDesc.textContent = step.desc;
+        tourPrev.classList.toggle('hidden', tourIndex === 0);
+        tourNext.textContent = tourIndex === tourSteps.length - 1 ? 'Selesai' : 'Lanjut';
+        tourDots.innerHTML = tourSteps.map(function (_, i) {
+          return '<span class="tour-dot' + (i === tourIndex ? ' is-active' : '') + '"></span>';
+        }).join('');
+        requestAnimationFrame(positionTour);
+        if (step.simulateViewports) {
+          var vpOrder = ['desktop', 'tablet', 'mobile', 'full'];
+          vpOrder.forEach(function (vp, idx) {
+            tourDemoTimers.push(setTimeout(function () {
+              if (!tourOverlay.classList.contains('hidden')) {
+                clickTargetWithCursor('[data-vp="' + vp + '"]');
+              }
+            }, 650 + idx * 950));
+          });
+        }
+      }
+
+      function openTour() {
+        tourIndex = 0;
+        tourOverlay.classList.remove('hidden');
+        renderTourStep();
+      }
+
+      function closeTour() {
+        clearTourDemo();
+        try { localStorage.setItem(TOUR_STORAGE_KEY, '1'); } catch (e) {}
+        tourOverlay.classList.add('hidden');
+      }
+
+      document.getElementById('canvasTourBtn').addEventListener('click', openTour);
+      tourSkip.addEventListener('click', closeTour);
+      tourBackdrop.addEventListener('click', closeTour);
+      tourPrev.addEventListener('click', function () {
+        if (tourIndex > 0) { tourIndex -= 1; renderTourStep(); }
+      });
+      tourNext.addEventListener('click', function () {
+        if (tourIndex >= tourSteps.length - 1) { closeTour(); return; }
+        tourIndex += 1;
+        renderTourStep();
+      });
+      window.addEventListener('resize', positionTour);
+      window.addEventListener('keydown', function (e) {
+        if (tourOverlay.classList.contains('hidden')) return;
+        if (e.key === 'Escape') closeTour();
+        else if (e.key === 'ArrowRight') tourNext.click();
+        else if (e.key === 'ArrowLeft' && tourIndex > 0) tourPrev.click();
+      });
+      var forceTour = new URLSearchParams(window.location.search).get('tour') === '1';
+      try {
+        if (forceTour || !localStorage.getItem(TOUR_STORAGE_KEY)) openTour();
+      } catch (e) {}
     })();
   </script>
 </body>

@@ -103,7 +103,7 @@ export function DocsView({
 
   const renderSidebarContent = (closeOnPick: boolean) => (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
-      <div className="shrink-0 p-0.5">
+      <div data-tour="docs-filter" className="shrink-0 p-0.5">
         <SearchField.Root
           aria-label="Cari dokumen"
           value={query}

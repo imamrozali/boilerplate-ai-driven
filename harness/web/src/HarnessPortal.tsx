@@ -1,4 +1,4 @@
-import { Alert, Button, Card, Input, Label, Switch, Tabs } from '@heroui/react';
+import { Alert, Button, Card, Input, Label, Tabs } from '@heroui/react';
 import { Component, useCallback, useEffect, useMemo, useState } from 'react';
 import type { ErrorInfo, FormEvent, ReactNode } from 'react';
 import {
@@ -20,6 +20,8 @@ import {
 import { ArtifactsView } from './components/ArtifactsView';
 import { CreateIssueModal } from './components/CreateIssueModal';
 import { DocsView } from './components/DocsView';
+import { HarnessTour, TOUR_STORAGE_KEY } from './components/HarnessTour';
+import { IconButton } from './components/IconButton';
 import { IssueDetailDrawer } from './components/IssueDetailDrawer';
 import { JiraView } from './components/JiraView';
 import { applyTheme, readStoredTheme } from './theme';
@@ -137,6 +139,7 @@ export default function HarnessPortal() {
   const [testRuns, setTestRuns] = useState<TestRun[]>([]);
 
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [isTourOpen, setIsTourOpen] = useState(false);
   const [runningVerifyForIssueId, setRunningVerifyForIssueId] = useState<string | null>(null);
 
   const [authStatus, setAuthStatus] = useState<'checking' | 'authenticated' | 'unauthenticated'>(
@@ -150,6 +153,17 @@ export default function HarnessPortal() {
   useEffect(() => {
     applyTheme(isDark);
   }, [isDark]);
+
+  useEffect(() => {
+    if (authStatus !== 'authenticated') return;
+    try {
+      if (!window.localStorage.getItem(TOUR_STORAGE_KEY)) {
+        setIsTourOpen(true);
+      }
+    } catch {
+      // Ignore storage failures
+    }
+  }, [authStatus]);
 
   useEffect(() => {
     syncUrlState(activeTab, selectedDocPath, selectedIssueId);
@@ -336,7 +350,7 @@ export default function HarnessPortal() {
       {/* Top Workspace Header */}
       <header className="sticky top-0 z-30 border-b border-separator bg-surface/95 backdrop-blur-sm">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:flex-nowrap">
-          <div className="flex items-center gap-2.5 sm:gap-3">
+          <div data-tour="header-brand" className="flex items-center gap-2.5 sm:gap-3">
             <img
               src="/favicon.svg"
               alt=""
@@ -372,6 +386,7 @@ export default function HarnessPortal() {
                   <button
                     key={item.id}
                     type="button"
+                    data-tour={`tab-${item.id}`}
                     onClick={() => setActiveTab(item.id)}
                     aria-current={isSelected ? 'page' : undefined}
                     className={`flex min-h-10 min-w-[100px] flex-1 items-center justify-between gap-2 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
@@ -397,14 +412,22 @@ export default function HarnessPortal() {
               >
                 <Tabs.ListContainer>
                   <Tabs.List aria-label="Menu utama Harness" className="gap-1 p-1">
-                    <Tabs.Tab id="docs" className="h-9 w-auto shrink-0 gap-2 px-3.5 whitespace-nowrap">
+                    <Tabs.Tab
+                      id="docs"
+                      data-tour="tab-docs"
+                      className="h-9 w-auto shrink-0 gap-2 px-3.5 whitespace-nowrap"
+                    >
                       <span>Panduan</span>
                       <span className="rounded-full bg-default px-2 py-0.5 font-mono text-[11px] leading-none text-muted tabular-nums">
                         {docs.length}
                       </span>
                       <Tabs.Indicator />
                     </Tabs.Tab>
-                    <Tabs.Tab id="jira" className="h-9 w-auto shrink-0 gap-2 px-3.5 whitespace-nowrap">
+                    <Tabs.Tab
+                      id="jira"
+                      data-tour="tab-jira"
+                      className="h-9 w-auto shrink-0 gap-2 px-3.5 whitespace-nowrap"
+                    >
                       <span>Tugas</span>
                       <span className="rounded-full bg-default px-2 py-0.5 font-mono text-[11px] leading-none text-muted tabular-nums">
                         {issues.length}
@@ -413,6 +436,7 @@ export default function HarnessPortal() {
                     </Tabs.Tab>
                     <Tabs.Tab
                       id="artifacts"
+                      data-tour="tab-artifacts"
                       className="h-9 w-auto shrink-0 gap-2 px-3.5 whitespace-nowrap"
                     >
                       <span>Prototipe</span>
@@ -427,48 +451,42 @@ export default function HarnessPortal() {
             </div>
           </div>
 
-          <div className="order-2 flex items-center gap-2 lg:order-3">
-            <Switch.Root
-              isSelected={isDark}
-              onChange={setIsDark}
-              size="sm"
-              aria-label="Ganti tema Light atau Dark"
-            >
-              <Switch.Content className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-separator bg-surface-secondary px-2.5 py-1.5 sm:px-3">
-                <Switch.Control>
-                  <Switch.Thumb />
-                </Switch.Control>
-                <Label className="text-xs font-medium text-foreground select-none">
-                  {isDark ? 'Gelap' : 'Terang'}
-                </Label>
-              </Switch.Content>
-            </Switch.Root>
-
-            {authRequired && authStatus === 'authenticated' && (
-              <Button
-                size="sm"
-                variant="ghost"
-                onPress={() => void handleLogout()}
-                className="min-h-10 px-3"
-              >
-                Keluar
-              </Button>
-            )}
-
+          <div data-tour="header-actions" className="order-2 flex items-center gap-1 lg:order-3">
             <Button
               size="sm"
-              variant="secondary"
-              onPress={() => {
+              variant="ghost"
+              onPress={() => setIsTourOpen(true)}
+              aria-label="Mulai tour panduan portal"
+              className="h-9 min-h-9 px-2.5 text-xs font-medium text-muted hover:text-foreground"
+            >
+              Tour
+            </Button>
+
+            <IconButton
+              icon="refresh"
+              label="Segarkan data"
+              onClick={() => {
                 void loadDocsList();
                 void loadSingleDoc(selectedDocPath);
                 void loadIssuesData();
                 void loadArtifactsData();
                 void loadTestRunsData();
               }}
-              className="min-h-10 px-3"
-            >
-              Segarkan
-            </Button>
+            />
+
+            <IconButton
+              icon={isDark ? 'sun' : 'moon'}
+              label={isDark ? 'Gunakan mode terang' : 'Gunakan mode gelap'}
+              onClick={() => setIsDark((current) => !current)}
+            />
+
+            {authRequired && authStatus === 'authenticated' && (
+              <IconButton
+                icon="signOut"
+                label="Keluar"
+                onClick={() => void handleLogout()}
+              />
+            )}
           </div>
         </div>
       </header>
@@ -646,6 +664,19 @@ export default function HarnessPortal() {
         docs={docs}
         onClose={() => setIsCreateModalOpen(false)}
         onCreateIssue={handleCreateIssue}
+      />
+
+      <HarnessTour
+        isOpen={isTourOpen}
+        onClose={() => setIsTourOpen(false)}
+        onSelectTab={setActiveTab}
+        previewUrl={(() => {
+          const target = artifacts.find((a) => a.type === 'html' || a.type === 'svg');
+          if (!target) return null;
+          return `/api/harness/artifact-preview/${encodeURIComponent(target.file)}?theme=${
+            isDark ? 'dark' : 'light'
+          }&mode=canvas&tour=1`;
+        })()}
       />
     </div>
   );

@@ -132,7 +132,10 @@ export function JiraView({
   return (
     <div className="mx-auto w-full max-w-7xl space-y-4 px-4 py-4 sm:space-y-5 sm:px-6 sm:py-6">
       {/* Toolbar */}
-      <div className="flex flex-col gap-3 rounded-xl border border-separator bg-surface p-3.5 shadow-xs sm:p-4">
+      <div
+        data-tour="jira-filter"
+        className="flex flex-col gap-3 rounded-xl border border-separator bg-surface p-3.5 shadow-xs sm:p-4"
+      >
         <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between">
           <div className="w-full lg:max-w-xs">
             <SearchField.Root
