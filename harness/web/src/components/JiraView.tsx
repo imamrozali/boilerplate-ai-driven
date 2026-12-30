@@ -4,7 +4,6 @@ import {
   Card,
   Chip,
   EmptyState,
-  Label,
   ListBox,
   SearchField,
   Select,
@@ -177,148 +176,93 @@ export function JiraView({
           </div>
         </div>
 
-        {/* Mobile Compact Filters */}
-        <div className="grid grid-cols-2 gap-2 border-t border-separator/70 pt-3 sm:hidden">
-          <Select.Root
-            aria-label="Filter jenis tugas"
-            value={typeFilter}
-            onChange={(val) => {
-              if (val) setTypeFilter(String(val) as IssueType | 'all');
-            }}
-            fullWidth
-          >
-            <Label className="mb-1 block text-[11px] font-medium text-muted">Type</Label>
-            <Select.Trigger>
-              <Select.Value />
-              <Select.Indicator />
-            </Select.Trigger>
-            <Select.Popover>
-              <ListBox>
-                <ListBox.Item id="all" textValue={`All (${issues.length})`}>
-                  All ({issues.length})
-                  <ListBox.ItemIndicator />
-                </ListBox.Item>
-                {ISSUE_TYPES.map((type) => (
-                  <ListBox.Item
-                    key={type}
-                    id={type}
-                    textValue={`${TYPE_META[type].label} (${typeCounts[type]})`}
-                  >
-                    {TYPE_META[type].label} ({typeCounts[type]})
-                    <ListBox.ItemIndicator />
-                  </ListBox.Item>
-                ))}
-              </ListBox>
-            </Select.Popover>
-          </Select.Root>
-
-          <Select.Root
-            aria-label="Filter repo"
-            value={repoFilter}
-            onChange={(val) => {
-              if (val) setRepoFilter(String(val) as IssueRepo | 'all');
-            }}
-            fullWidth
-          >
-            <Label className="mb-1 block text-[11px] font-medium text-muted">Repo</Label>
-            <Select.Trigger>
-              <Select.Value />
-              <Select.Indicator />
-            </Select.Trigger>
-            <Select.Popover>
-              <ListBox>
-                <ListBox.Item id="all" textValue={`All (${issues.length})`}>
-                  All ({issues.length})
-                  <ListBox.ItemIndicator />
-                </ListBox.Item>
-                {ISSUE_REPOS.map((repo) => (
-                  <ListBox.Item
-                    key={repo}
-                    id={repo}
-                    textValue={`${REPO_META[repo].label} (${repoCounts[repo]})`}
-                  >
-                    {REPO_META[repo].label} ({repoCounts[repo]})
-                    <ListBox.ItemIndicator />
-                  </ListBox.Item>
-                ))}
-              </ListBox>
-            </Select.Popover>
-          </Select.Root>
-        </div>
-
-        {/* Desktop Filter Pills */}
-        <div className="hidden flex-wrap items-center justify-between gap-2 border-t border-separator/70 pt-3 sm:flex">
-          <div
-            className="flex flex-wrap items-center gap-1.5"
-            role="group"
-            aria-label="Filter jenis tugas"
-          >
-            <Button
-              size="sm"
-              variant={typeFilter === 'all' ? 'primary' : 'ghost'}
-              onPress={() => setTypeFilter('all')}
-              className="gap-1.5"
+        {/* Compact Filters */}
+        <div className="flex flex-col gap-2.5 border-t border-separator/70 pt-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-1 flex-wrap items-center gap-2.5">
+            <Select.Root
+              aria-label="Filter jenis tugas"
+              value={typeFilter}
+              onChange={(val) => {
+                if (val) setTypeFilter(String(val) as IssueType | 'all');
+              }}
+              variant="secondary"
+              className="w-36 sm:w-40"
             >
-              <span>All</span>
-              <span
-                className={`rounded-full px-1.5 py-0.5 font-mono text-[11px] leading-none tabular-nums ${
-                  typeFilter === 'all'
-                    ? 'bg-white/20 text-accent-foreground'
-                    : 'bg-default text-muted'
-                }`}
-              >
-                {issues.length}
-              </span>
-            </Button>
-            {ISSUE_TYPES.map((type) => (
-              <Button
-                key={type}
-                size="sm"
-                variant={typeFilter === type ? 'primary' : 'ghost'}
-                onPress={() => setTypeFilter(type)}
-                className="gap-1.5"
-              >
-                <span>{TYPE_META[type].label}</span>
-                <span
-                  className={`rounded-full px-1.5 py-0.5 font-mono text-[11px] leading-none tabular-nums ${
-                    typeFilter === type
-                      ? 'bg-white/20 text-accent-foreground'
-                      : 'bg-default text-muted'
-                  }`}
-                >
-                  {typeCounts[type]}
-                </span>
-              </Button>
-            ))}
+              <Select.Trigger className="min-h-9 items-center text-xs">
+                <Select.Value className="truncate" />
+                <Select.Indicator />
+              </Select.Trigger>
+              <Select.Popover>
+                <ListBox>
+                  <ListBox.Item id="all" textValue={`Semua Tipe (${issues.length})`}>
+                    Semua Tipe ({issues.length})
+                    <ListBox.ItemIndicator />
+                  </ListBox.Item>
+                  {ISSUE_TYPES.map((type) => (
+                    <ListBox.Item
+                      key={type}
+                      id={type}
+                      textValue={`${TYPE_META[type].label} (${typeCounts[type]})`}
+                    >
+                      {TYPE_META[type].label} ({typeCounts[type]})
+                      <ListBox.ItemIndicator />
+                    </ListBox.Item>
+                  ))}
+                </ListBox>
+              </Select.Popover>
+            </Select.Root>
+
+            <Select.Root
+              aria-label="Filter repo"
+              value={repoFilter}
+              onChange={(val) => {
+                if (val) setRepoFilter(String(val) as IssueRepo | 'all');
+              }}
+              variant="secondary"
+              className="w-36 sm:w-40"
+            >
+              <Select.Trigger className="min-h-9 items-center text-xs">
+                <Select.Value className="truncate" />
+                <Select.Indicator />
+              </Select.Trigger>
+              <Select.Popover>
+                <ListBox>
+                  <ListBox.Item id="all" textValue={`Semua Repo (${issues.length})`}>
+                    Semua Repo ({issues.length})
+                    <ListBox.ItemIndicator />
+                  </ListBox.Item>
+                  {ISSUE_REPOS.map((repo) => (
+                    <ListBox.Item
+                      key={repo}
+                      id={repo}
+                      textValue={`${REPO_META[repo].label} (${repoCounts[repo]})`}
+                    >
+                      {REPO_META[repo].label} ({repoCounts[repo]})
+                      <ListBox.ItemIndicator />
+                    </ListBox.Item>
+                  ))}
+                </ListBox>
+              </Select.Popover>
+            </Select.Root>
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter repo">
-            <span className="mr-1 text-xs text-muted">Repo:</span>
-            <Button
-              size="sm"
-              variant={repoFilter === 'all' ? 'secondary' : 'ghost'}
-              onPress={() => setRepoFilter('all')}
-              className="gap-1.5"
-            >
-              <span>All</span>
-              <span className="rounded-full bg-default px-1.5 py-0.5 font-mono text-[11px] leading-none text-muted tabular-nums">
-                {issues.length}
-              </span>
-            </Button>
-            {ISSUE_REPOS.map((repo) => (
+          <div className="flex items-center justify-between gap-2 sm:justify-end">
+            <span className="text-xs text-muted tabular-nums">
+              {filteredIssues.length} / {issues.length}
+            </span>
+            {(query || typeFilter !== 'all' || repoFilter !== 'all') && (
               <Button
-                key={repo}
                 size="sm"
-                variant={repoFilter === repo ? 'secondary' : 'ghost'}
-                onPress={() => setRepoFilter(repo)}
-                className="gap-1.5"
+                variant="ghost"
+                onPress={() => {
+                  setQuery('');
+                  setTypeFilter('all');
+                  setRepoFilter('all');
+                }}
               >
-                <span>{REPO_META[repo].label}</span>
-                <span className="rounded-full bg-default px-1.5 py-0.5 font-mono text-[11px] leading-none text-muted tabular-nums">
-                  {repoCounts[repo]}
-                </span>
+                Reset
               </Button>
-            ))}
+            )}
           </div>
         </div>
       </div>

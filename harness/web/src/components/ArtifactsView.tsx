@@ -418,8 +418,8 @@ export function ArtifactsView({
           </div>
         </div>
 
-        <div className="flex flex-col gap-2.5 border-t border-separator/70 pt-3">
-          <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-2.5 border-t border-separator/70 pt-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-1 flex-wrap items-center gap-2.5">
             <div className="w-full sm:max-w-xs">
               <SearchField.Root
                 aria-label="Search artifacts"
@@ -436,54 +436,86 @@ export function ArtifactsView({
               </SearchField.Root>
             </div>
 
-            <div
-              className="flex flex-wrap items-center gap-1.5"
-              role="group"
+            <Select.Root
               aria-label="Filter tipe artifact"
+              value={typeFilter}
+              onChange={(val) => {
+                if (val) setTypeFilter(String(val) as ArtifactType | 'all');
+              }}
+              variant="secondary"
+              className="w-36"
             >
-              <Button
-                size="sm"
-                variant={typeFilter === 'all' ? 'secondary' : 'ghost'}
-                onPress={() => setTypeFilter('all')}
-              >
-                Semua ({artifacts.length})
-              </Button>
-              {ARTIFACT_TYPES.map((t) => (
-                <Button
-                  key={t}
-                  size="sm"
-                  variant={typeFilter === t ? 'secondary' : 'ghost'}
-                  onPress={() => setTypeFilter(t)}
-                >
-                  {ARTIFACT_TYPE_META[t].label}
-                </Button>
-              ))}
-            </div>
+              <Select.Trigger className="min-h-9 items-center text-xs">
+                <Select.Value className="truncate" />
+                <Select.Indicator />
+              </Select.Trigger>
+              <Select.Popover>
+                <ListBox>
+                  <ListBox.Item id="all" textValue={`Semua Tipe (${artifacts.length})`}>
+                    Semua Tipe ({artifacts.length})
+                    <ListBox.ItemIndicator />
+                  </ListBox.Item>
+                  {ARTIFACT_TYPES.map((t) => (
+                    <ListBox.Item key={t} id={t} textValue={ARTIFACT_TYPE_META[t].label}>
+                      {ARTIFACT_TYPE_META[t].label}
+                      <ListBox.ItemIndicator />
+                    </ListBox.Item>
+                  ))}
+                </ListBox>
+              </Select.Popover>
+            </Select.Root>
+
+            <Select.Root
+              aria-label="Filter status tampilan"
+              value={statusFilter}
+              onChange={(val) => {
+                if (val) setStatusFilter(String(val) as ArtifactStatus | 'all');
+              }}
+              variant="secondary"
+              className="w-36"
+            >
+              <Select.Trigger className="min-h-9 items-center text-xs">
+                <Select.Value className="truncate" />
+                <Select.Indicator />
+              </Select.Trigger>
+              <Select.Popover>
+                <ListBox>
+                  <ListBox.Item id="all" textValue="Semua Status">
+                    Semua Status
+                    <ListBox.ItemIndicator />
+                  </ListBox.Item>
+                  {ARTIFACT_STATUSES.map((st) => (
+                    <ListBox.Item
+                      key={st}
+                      id={st}
+                      textValue={getArtifactStatusMeta(st).label}
+                    >
+                      {getArtifactStatusMeta(st).label}
+                      <ListBox.ItemIndicator />
+                    </ListBox.Item>
+                  ))}
+                </ListBox>
+              </Select.Popover>
+            </Select.Root>
           </div>
 
-          <div
-            className="flex flex-wrap items-center gap-1.5"
-            role="group"
-            aria-label="Filter status tampilan"
-          >
-            <span className="mr-1 text-xs font-medium text-muted">Status:</span>
-            <Button
-              size="sm"
-              variant={statusFilter === 'all' ? 'secondary' : 'ghost'}
-              onPress={() => setStatusFilter('all')}
-            >
-              Semua
-            </Button>
-            {ARTIFACT_STATUSES.map((st) => (
+          <div className="flex items-center justify-between gap-2 sm:justify-end">
+            <span className="text-xs text-muted tabular-nums">
+              {filteredArtifacts.length} / {artifacts.length}
+            </span>
+            {(query || typeFilter !== 'all' || statusFilter !== 'all') && (
               <Button
-                key={st}
                 size="sm"
-                variant={statusFilter === st ? 'secondary' : 'ghost'}
-                onPress={() => setStatusFilter(st)}
+                variant="ghost"
+                onPress={() => {
+                  setQuery('');
+                  setTypeFilter('all');
+                  setStatusFilter('all');
+                }}
               >
-                {getArtifactStatusMeta(st).label}
+                Reset
               </Button>
-            ))}
+            )}
           </div>
         </div>
       </div>
