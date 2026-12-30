@@ -886,6 +886,7 @@ function buildPreviewViewerHtml(fileName, content, theme, screens, initialMode, 
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <title>Preview — ${safeName}</title>
   <style>
     :root {
@@ -1430,6 +1431,7 @@ function buildPreviewViewerHtml(fileName, content, theme, screens, initialMode, 
       left: 14px;
       bottom: 14px;
       z-index: 15;
+      max-width: calc(100vw - 28px);
       padding: 5px 10px;
       border-radius: 8px;
       background: var(--surface);
@@ -1437,6 +1439,14 @@ function buildPreviewViewerHtml(fileName, content, theme, screens, initialMode, 
       font-size: 11px;
       color: var(--muted);
       pointer-events: none;
+    }
+    @media (max-width: 640px) {
+      .toolbar { padding: 8px 10px; gap: 6px; }
+      .left-controls, .controls { width: 100%; gap: 6px; }
+      .group { max-width: 100%; overflow-x: auto; }
+      .select-trigger { max-width: 165px; }
+      button, a.raw-link, select { min-height: 36px; }
+      .canvas-hint { display: none; }
     }
     .canvas-save-status {
       position: absolute;

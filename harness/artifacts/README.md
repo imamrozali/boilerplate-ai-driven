@@ -19,9 +19,9 @@ Folder ini adalah ruang kerja **Artifacts** agar AI agent dan tim dapat merancan
 3. **Keamanan & Privasi**:
    - **Dilarang** menaruh secret, token, kredensial, atau PII nyata di dalam artifact.
    - Artifact berjalan tanpa `allow-same-origin`; jangan mengandalkan `localStorage`, `cookie`, atau sesi portal.
-4. **Responsif, Tema & Aksesibilitas (WCAG AA+)**:
+4. **Responsif, 4 State Wajib, Tema & Aksesibilitas (WCAG AA+)**:
    - Ikuti standar [`harness/DESIGN.md`](../DESIGN.md) dan [`harness/conventions.md`](../conventions.md) (kontras AA+, navigasi keyboard, `focus-visible`, `prefers-reduced-motion`, `tabular-nums` untuk angka, panjang teks `<= 65ch`, dan copywriting manusiawi).
-   - Artifact `html` wajib mendukung **Light & Dark mode** serta responsif untuk **Desktop (`1440px`)**, **Tablet (`768px`)**, dan **Mobile (`390px`)**.
+   - Artifact `html` wajib mendukung **Light & Dark mode**, mencakup **4 state wajib** (`default`, `loading`, `empty`, `error`), memiliki target sentuh mobile minimal `44px x 44px`, dan bebas *horizontal overflow* di **Desktop (`1440px`)**, **Tablet (`768px`)**, dan **Mobile (`375px` / `390px`)** — verifikasi di **Mode Play** sebelum status diubah ke `approved`.
 
 ## 3. Alur Kerja di Portal & Figma-like Canvas (`Open Tab`)
 

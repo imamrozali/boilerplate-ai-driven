@@ -163,7 +163,7 @@ export function JiraView({
                 if (val) setTypeFilter(String(val) as IssueType | 'all');
               }}
               variant="secondary"
-              className="w-36 sm:w-40"
+              className="min-w-[130px] flex-1 sm:w-40 sm:flex-none"
             >
               <Select.Trigger className="min-h-9 items-center text-xs">
                 <Select.Value className="truncate" />
@@ -196,7 +196,7 @@ export function JiraView({
                 if (val) setRepoFilter(String(val) as IssueRepo | 'all');
               }}
               variant="secondary"
-              className="w-36 sm:w-40"
+              className="min-w-[130px] flex-1 sm:w-40 sm:flex-none"
             >
               <Select.Trigger className="min-h-9 items-center text-xs">
                 <Select.Value className="truncate" />

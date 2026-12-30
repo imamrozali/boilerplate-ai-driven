@@ -446,7 +446,7 @@ export function ArtifactsView({
                 if (val) setTypeFilter(String(val) as ArtifactType | 'all');
               }}
               variant="secondary"
-              className="w-36"
+              className="min-w-[130px] flex-1 sm:w-36 sm:flex-none"
             >
               <Select.Trigger className="min-h-9 items-center text-xs">
                 <Select.Value className="truncate" />
@@ -475,7 +475,7 @@ export function ArtifactsView({
                 if (val) setStatusFilter(String(val) as ArtifactStatus | 'all');
               }}
               variant="secondary"
-              className="w-36"
+              className="min-w-[130px] flex-1 sm:w-36 sm:flex-none"
             >
               <Select.Trigger className="min-h-9 items-center text-xs">
                 <Select.Value className="truncate" />
