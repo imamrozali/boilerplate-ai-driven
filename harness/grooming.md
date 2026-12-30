@@ -29,5 +29,6 @@ Sebuah tiket baru dinyatakan **Ready** jika seluruh poin di bawah terpenuhi:
 ## 3. Definition of Done (DoD) — Syarat Masuk `done`
 
 - Semua `AC-1..AC-N` teruji dan lulus (`lint`, `typecheck`, `build`, dan `test:e2e` / backend gate).
+- Duplikasi kode maksimal **3%** (`npm run check:duplication`) dan **test coverage 100%** untuk kode baru/terubah pada cakupan task tersebut.
 - Nol pelanggaran WCAG AA pada `@axe-core/playwright` untuk rute/fitur terkait.
 - `harness/plans/ACTIVE.md`, status tiket di `harness/tracker/issues.json`, serta `harness/plans/DECISIONS.md` (jika ada keputusan baru) sudah diperbarui.

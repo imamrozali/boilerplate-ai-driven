@@ -39,7 +39,8 @@ Setiap kali agent membangun atau memodifikasi antarmuka pengguna:
 
 1. **Kejelasan & Kerapian Kode (Berlaku di Semua Bahasa)**:
    - **Satu Tanggung Jawab & Dangkal**: Fungsi dan komponen berukuran ringkas; hindari nesting dalam dengan *early return* / guard clause.
-   - **Tanpa Duplikasi**: Jika dua blok logika mirip, ekstrak menjadi satu helper terparameterisasi atau lookup table/mapping daripada menyalin atau membuat cabang `if/else` panjang.
+   - **Tanpa Duplikasi (Maksimal 3%)**: Jika dua blok logika mirip, ekstrak menjadi satu helper terparameterisasi atau lookup table/mapping. Total duplikasi kode di `main/*` wajib `<= 3%` (dicek via `npm run check:duplication`).
+   - **Test Coverage 100% per Task**: Setiap fungsi/modul baru atau yang diubah pada satu tiket wajib disertai unit test/E2E test dengan **coverage 100%** pada cakupan task tersebut.
    - **Penamaan Ekspresif**: Gunakan nama sesuai domain bisnis (`calculateInvoiceTotal`, `validateSessionToken`), hindari singkatan samar (`calc`, `proc`, `tmp`, `data2`).
    - **Linter & Formatter**: Jalankan formatter/linter bahasa target (`npm run lint`, `gofmt`, `ruff`, dll.) sebelum verifikasi akhir; aturan `a11y` atau lint tidak boleh dimatikan tanpa alasan terdokumentasi.
 2. **Wording UI & Dokumentasi (Jelas, Manusiawi, Tidak Membingungkan)**:

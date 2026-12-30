@@ -21,7 +21,7 @@ Jika ini sesi pertamamu di repository ini, pahami 5 aturan inti berikut sebelum 
    - **Anti-Halu**: Dilarang menyebut file, simbol, API, atau perilaku kode dari ingatan; baca file/dokumentasi terkait terlebih dahulu pada sesi ini. Jika ragu atau belum dicek, katakan jujur.
    - **Dilarang Menebak**: Jika requirement produk, kontrak API, env var, atau perilaku library tidak tertulis jelas, **berhenti dan tanya user** (jangan mengarang atau berasumsi diam-diam).
    - **Dilarang Bypass**: Dilarang memakai `--no-verify`, `@ts-ignore`, `@ts-nocheck`, `: any`, `as any`, `.skip`/`.only` di test, atau melonggarkan assertion agar lulus. Pelanggaran otomatis diblokir oleh `npm run check:hygiene`.
-   - **Jujur Status**: Dilarang mengklaim tes/build lulus kecuali dijalankan *setelah edit terakhir* tanpa test yang di-skip. Tiket `done` wajib punya bukti verifikasi nyata (`linkedTestRunIds`).
+   - **Jujur Status**: Dilarang mengklaim tes/build lulus kecuali dijalankan *setelah edit terakhir* tanpa test yang di-skip. Tiket `done` wajib punya bukti verifikasi nyata (`linkedTestRunIds`), duplikasi kode maksimal **3%**, dan **test coverage 100%** untuk cakupan task tersebut.
    - **Hemat Token**: Baca hanya dokumen yang relevan di *Harness Map*; gunakan pencarian (`grep`/`rg`) sebelum `read_file` dengan rentang baris sempit.
 
 ## Mode Interaktif (Saat Proyek Baru Dimulai)
