@@ -74,3 +74,5 @@ Aturan berikut bersifat mengikat. Jika ada permintaan atau implementasi yang mel
    - Setiap tombol/link harus berfungsi nyata, tanpa angka/testimoni palsu, dan setiap perubahan kode di `main/*` wajib lulus `npm run verify` (atau `npm run verify:e2e` untuk perubahan UI) sebelum dinyatakan selesai.
 6. **Batas Internal `main/web/src/`**
    - `main/web/src/lib/` wajib bebas React; fitur di `features/A` tidak boleh mengimpor file internal `features/B/components/*` secara langsung; styling terpusat di `main/web/src/App.css`.
+7. **`.codegraph/` Wajib per Repo di `main/*`**
+   - Setiap repo baru yang ditambahkan di `main/<nama-repo>/` wajib di-index menggunakan `npm run codegraph:index` (atau `codegraph index` di folder repo tersebut) agar seluruh AI agent dapat memakai `codegraph explore` sebelum `grep`/`read_file`.

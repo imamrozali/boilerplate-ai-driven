@@ -94,8 +94,8 @@ const TOUR_STEPS: TourStep[] = [
     commands: [
       '1. Buat / clone repo di main/<nama-repo>/ (nama folder bebas)',
       '2. Pasang dependency di main/<nama-repo>/package.json (bukan di root)',
-      '3. Tambah runner di root package.json: npm --prefix main/<nama-repo> run dev',
-      '4. Opsional: catat target repo di harness/tracker/issues.json untuk tracking',
+      '3. Jalankan npm run codegraph:index agar .codegraph/ terbuat di repo baru',
+      '4. Tambah runner di root package.json & catat target repo di issues.json',
     ],
   },
   {

@@ -35,6 +35,31 @@ async function readText(relPath) {
   }
 }
 
+async function getCodeGraphStatus() {
+  const results = [];
+  const rootExists = await fs
+    .access(path.join(REPO_ROOT, '.codegraph'))
+    .then(() => true)
+    .catch(() => false);
+  results.push({ target: 'root', indexed: rootExists });
+
+  const mainDir = path.join(REPO_ROOT, 'main');
+  try {
+    const entries = await fs.readdir(mainDir, { withFileTypes: true });
+    for (const entry of entries) {
+      if (!entry.isDirectory() || entry.name.startsWith('.')) continue;
+      const indexed = await fs
+        .access(path.join(mainDir, entry.name, '.codegraph'))
+        .then(() => true)
+        .catch(() => false);
+      results.push({ target: `main/${entry.name}`, indexed });
+    }
+  } catch {
+    // main/ missing
+  }
+  return results;
+}
+
 async function main() {
   const branch = safeExec('git rev-parse --abbrev-ref HEAD') || 'unknown';
   const statusLines = safeExec('git status -sb').split('\n').slice(0, 12);
@@ -50,6 +75,7 @@ async function main() {
   const runsData = await readJson('harness/tracker/test-runs.json', { runs: [] });
   const runs = Array.isArray(runsData.runs) ? runsData.runs : [];
   const latestRun = runs[0] ?? null;
+  const codegraphStatus = await getCodeGraphStatus();
 
   console.log('=== AI HARNESS ORIENTATION ===');
   console.log(`Branch: ${branch}`);
@@ -73,6 +99,10 @@ async function main() {
     );
   } else {
     console.log('Latest Verify: (belum ada riwayat)');
+  }
+  console.log('CodeGraph:');
+  for (const item of codegraphStatus) {
+    console.log(`  - ${item.target}: ${item.indexed ? 'indexed' : 'missing (run: npm run codegraph:index)'}`);
   }
   console.log('Next: Baca AGENTS.md -> cek harness/plans/ACTIVE.md -> akhiri dengan npm run done:check');
 }

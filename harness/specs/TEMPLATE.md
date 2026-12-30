@@ -2,6 +2,8 @@
 
 - **Status**: `DRAFT` | `APPROVED` | `IMPLEMENTED`
 - **Tanggal**: `YYYY-MM-DD`
+- **Target Repo**: `main/web/` | `main/backend/` | `main/<nama-repo>/`
+- **Key Symbols (CodeGraph)**: `[isi symbol/file kunci untuk query codegraph explore]`
 - **Terkait**: `harness/plans/ACTIVE.md`
 
 ## 1. Tujuan, Konteks & Success Metrics

@@ -1,5 +1,6 @@
 # Local & Environment
 .DS_Store
+.codegraph/
 *.local
 *.log*
 *.tmp
